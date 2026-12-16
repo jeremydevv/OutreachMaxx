@@ -94,11 +94,15 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq gnome-keyring
+          sudo apt-get install -y -qq gnome-keyring libsecret-tools
           xvfb-run -a dbus-run-session -- bash -euc '
             export XDG_RUNTIME_DIR="$(mktemp -d)"
             export HOME="$(mktemp -d)"
+            export XDG_CURRENT_DESKTOP=GNOME
             eval "$(openssl rand -hex 20 | gnome-keyring-daemon --unlock --components=secrets)"
+            eval "$(gnome-keyring-daemon --start --components=secrets)"
+            openssl rand -hex 20 | timeout 15s secret-tool store --label=Package-check service outreachmaxx-test
+            secret-tool clear service outreachmaxx-test
             npm run test:package
           '
       - name: Inspect the installer

@@ -90,6 +90,8 @@ if (!process.argv.includes('--archive-only')) {
     'XAUTHORITY',
     'DBUS_SESSION_BUS_ADDRESS',
     'XDG_RUNTIME_DIR',
+    'XDG_CURRENT_DESKTOP',
+    'GNOME_KEYRING_CONTROL',
     'LANG'
   ]) {
     if (process.env[variable]) env[variable] = process.env[variable]
@@ -125,6 +127,13 @@ if (!process.argv.includes('--archive-only')) {
       .getByRole('button', { name: /Sign in with your browser/ })
       .waitFor({ timeout: 10000 })
     if (process.env.CI === 'true') {
+      if (process.platform === 'linux') {
+        const store = await desktop.evaluate(({ safeStorage }) => ({
+          available: safeStorage.isEncryptionAvailable(),
+          backend: safeStorage.getSelectedStorageBackend()
+        }))
+        assert.deepEqual(store, { available: true, backend: 'gnome_libsecret' })
+      }
       await page.getByRole('button', { name: 'Continue locally', exact: true }).click()
       await page.getByRole('heading', { name: 'AI assistance' }).waitFor({ timeout: 25000 })
     }

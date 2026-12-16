@@ -34,6 +34,8 @@ Set `BROWSER=webkit` in your shell to run the browser checks with WebKit. The te
 
 ## Before submitting
 
+Source checks run on every branch after a push. Review files locally before they become public.
+
 - Check `git diff --cached` and run `npm run check:public` from the repository root. Keep account data, private keys, captures of real inboxes, model weights and local tooling out of Git.
 - Keep provider permissions narrow and preserve the review step for every outgoing email. Avoid sending contacts or draft text to another service without an explicit choice.
 - Pull requests run checks without deployment credentials. Changes on `development` and `main` use separate environments. Release tags must match the desktop package version.

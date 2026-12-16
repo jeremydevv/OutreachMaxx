@@ -27,6 +27,7 @@ export function Setup({ exit, fresh }: { exit: () => void; fresh: boolean }): Re
   const [step, jump] = useState(0)
   const [profile, setProfile] = useState<Profile>(data.profile)
   const [criteria, setCriteria] = useState<Criteria>()
+  const [activeEntry, selectEntry] = useState<string>()
   const [documents, importing] = useState(false)
   const [applied, imported] = useState(false)
   const [connectingAI, waitForAI] = useState(false)
@@ -156,6 +157,7 @@ export function Setup({ exit, fresh }: { exit: () => void; fresh: boolean }): Re
           )}
           {step === 3 && (
             <SkillsStep
+              selection={{ active: activeEntry, select: selectEntry }}
               profile={profile}
               onChange={editProfile}
               importDocument={() => importing(true)}
@@ -196,6 +198,7 @@ export function Setup({ exit, fresh }: { exit: () => void; fresh: boolean }): Re
         </div>
       </div>
       <SetupPreview
+        activeEntry={activeEntry}
         key={step}
         step={step}
         profile={profile}

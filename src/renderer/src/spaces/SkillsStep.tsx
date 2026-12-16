@@ -1,4 +1,4 @@
-import { ExperienceEditor } from './ExperienceEditor'
+import { ExperienceEditor, type EntrySelection } from './ExperienceEditor'
 import { defaultHighlights, mergeTerms } from './education'
 import { experiences, hasDetails, experienceHints } from './experience'
 import { fieldLimits } from './documentFacts'
@@ -9,6 +9,7 @@ import { skills, terms, uniqueTerms } from './tokens'
 import { Action } from './UI'
 
 interface Props {
+  selection: EntrySelection
   profile: Profile
   onChange: (value: Profile) => void
   importDocument: () => void
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function SkillsStep({
+  selection,
   profile,
   onChange,
   importDocument,
@@ -124,7 +126,7 @@ export function SkillsStep({
           <p>
             {hasProjects ? 'Focus each entry on your contribution and its outcome.' : projectPrompt}
           </p>
-          <ExperienceEditor profile={profile} onChange={onChange} />
+          <ExperienceEditor profile={profile} onChange={onChange} selection={selection} />
         </section>
       </div>
       <div className="ox-modal-foot ox-experience-foot">

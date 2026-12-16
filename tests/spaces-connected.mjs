@@ -312,6 +312,30 @@ try {
   await controls(page).combo('Skills used').fill('Planning')
   await controls(page).combo('Skills used').press('Enter')
   await label('What you did').fill('I organized the school garden.')
+  const preview = page.locator('.ox-setup-preview-field .ox-setup-paper')
+  const firstTitle = preview.locator('strong')
+  assert.equal(await firstTitle.innerText(), 'Garden project')
+  await click(/^Edit entry 1/)
+  assert.equal(await firstTitle.innerText(), 'Sleep and memory')
+  await click(/^Edit entry 2/)
+  assert.match(await preview.innerText(), /2025 – Present/)
+  assert.equal(await firstTitle.innerText(), 'Garden project')
+  await snap('02a-entry')
+  await page.setViewportSize({ width: 1024, height: 700 })
+  const compactSetup = await page.evaluate(() => {
+    const steps = document.querySelector('.ox-steps')
+    const actions = document.querySelector('.ox-step .ox-modal-foot').getBoundingClientRect()
+    return {
+      outer: document.documentElement.scrollHeight - innerHeight,
+      form: steps.scrollWidth - steps.clientWidth,
+      footer: actions.bottom - innerHeight
+    }
+  })
+  assert.ok(
+    compactSetup.outer <= 1 && compactSetup.form <= 1 && compactSetup.footer <= 1,
+    JSON.stringify(compactSetup)
+  )
+  await page.setViewportSize({ width: 1920, height: 1080 })
   await click('Back')
   await click('Continue')
   await click(/^Edit entry 2/)

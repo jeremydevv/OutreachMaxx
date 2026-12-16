@@ -151,6 +151,7 @@ function Sender({
 }
 
 interface Props {
+  activeEntry?: string
   step: number
   profile: Profile
   criteria: Criteria
@@ -159,6 +160,7 @@ interface Props {
 }
 
 export function SetupPreview({
+  activeEntry,
   step,
   profile,
   criteria,
@@ -166,8 +168,9 @@ export function SetupPreview({
   sender
 }: Props): React.JSX.Element {
   const { live } = useWorkspace()
-  const projectList = experiences(profile).filter(hasDetails)
-  const latest = projectList.at(-1)
+  const entries = step === 3 ? experiences(profile) : []
+  const projectList = entries.filter(hasDetails)
+  const entry = entries.find((row) => row.id === activeEntry) ?? entries[0]
   const selected = live?.ai.selected
   return (
     <aside className="ox-setup-preview-field" data-step={step} aria-hidden="true">
@@ -240,28 +243,27 @@ export function SetupPreview({
               <Glyph name="briefcase" size={21} />
               {projectList.length ? count(projectList.length, 'entry', 'entries') : 'Experience'}
             </div>
-            <strong>
-              {latest?.title || latest?.role || profile.name || 'Skills and projects'}
-            </strong>
-            {latest && (
+            <strong>{entry?.title || entry?.role || profile.name || 'Skills and projects'}</strong>
+            {entry && (
               <small>
                 {[
-                  latest.role !== latest.title && latest.title ? latest.role : '',
-                  latest.organization
+                  entry.role !== entry.title && entry.title ? entry.role : '',
+                  entry.organization,
+                  [entry.start, entry.current ? 'Present' : entry.end].filter(Boolean).join(' – ')
                 ]
                   .filter(Boolean)
                   .join(' · ')}
               </small>
             )}
-            {latest?.description ? (
-              <p>{latest.description}</p>
+            {entry?.description ? (
+              <p>{entry.description}</p>
             ) : (
               <div className="ox-setup-lines-art">
                 <i />
                 <i />
               </div>
             )}
-            <Tags value={[latest?.skills, profile.skills].filter(Boolean).join(', ')} />
+            <Tags value={[entry?.skills, profile.skills].filter(Boolean).join(', ')} />
           </article>
         )}
         {step === 4 && (

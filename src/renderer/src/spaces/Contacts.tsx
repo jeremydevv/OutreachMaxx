@@ -1,3 +1,4 @@
+import { broaderResearch } from './publicResearch'
 import { AIConnection } from './LiveConnections'
 import { Openings, VerifyContact } from './Sources'
 import { ResearchReferences } from '../components/ResearchReferences'
@@ -145,6 +146,7 @@ export function Contacts(): React.JSX.Element {
   const [sort, setSort] = useState(batch ? 'Order found' : 'Highest match')
   const [picked, setPicked] = useState<string[]>(route.selection ?? [])
   const openingsOnly = !!live && !people.length && !!status?.openings?.length
+  const wider = live && batch && !isRunning && !people.length ? broaderResearch(batch) : undefined
   const [choosingModel, setChoosingModel] = useState(false)
   const [adding, add] = useState(false)
   const [detail, setDetail] = useState(route.person)
@@ -370,14 +372,17 @@ export function Contacts(): React.JSX.Element {
               ? 'Search stopped'
               : batch?.error
                 ? 'Search incomplete'
-                : batch?.publicSearch
-                  ? 'No new published addresses'
-                  : batch
-                    ? 'No new matches'
-                    : 'No contacts yet'
+                : wider
+                  ? 'No matching contacts'
+                  : batch?.publicSearch
+                    ? 'No new published addresses'
+                    : batch
+                      ? 'No new matches'
+                      : 'No contacts yet'
           }
           detail={
             batch?.error ||
+            wider?.detail ||
             (batch?.stopped
               ? 'No contacts were added.'
               : batch
@@ -394,6 +399,17 @@ export function Contacts(): React.JSX.Element {
           }
           icon="contacts"
         >
+          {wider && batch && (
+            <Action
+              kind="primary"
+              disabled={!!running}
+              onClick={() =>
+                search(wider.filters, batch.size, batch.mode, { criteria: wider.criteria })
+              }
+            >
+              {wider.label}
+            </Action>
+          )}
           {batch?.seen ? (
             <Action kind="primary" onClick={() => go('Contacts')}>
               All contacts

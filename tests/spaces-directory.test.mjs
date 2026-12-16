@@ -19,6 +19,7 @@ const {
   requestFields,
   evidenceRows,
   researchQuery,
+  broaderResearch,
   continueResearch,
   matchResearch,
   contactFingerprint,
@@ -70,6 +71,42 @@ test('Research batch topics and universities replace conflicting saved defaults,
   assert.equal(researchQuery(saved, { ...batch, keywords: '', organization: '' }).topics, 'test')
   assert.equal(researchQuery({ ...saved, goal: 'Job' }, batch).locations, saved.location)
 })
+test('Broader searches preserve the original institution, role and other restrictions', () => {
+  const limits = {
+    ...filters,
+    organization: 'Cornell University',
+    region: 'New York',
+    roles: 'Professors',
+    keywords: 'Embedded Systems, ML',
+    minScore: 85,
+    perOrg: 4,
+    exclude: 'retired',
+    newOnly: true
+  }
+  const criteria = { ...researchQuery({ ...space, goal: 'Research' }, limits), goal: 'Research' }
+  const original = { filters: limits, criteria, progress: { department: 'Computer science' } }
+  const any = broaderResearch(original)
+  assert.equal(any.label, 'Match any topic')
+  assert.deepEqual(any.criteria, { ...criteria, all: false, keywords: '' })
+  const department = broaderResearch({ ...original, filters: any.filters, criteria: any.criteria })
+  assert.equal(department.label, 'Search Computer science')
+  assert.deepEqual(department.filters, { ...limits, allTerms: false, keywords: 'Computer science' })
+  assert.deepEqual(department.criteria, { ...any.criteria, topics: 'Computer science' })
+  assert.equal(criteria.all, true)
+  assert.equal(limits.keywords, 'Embedded Systems, ML')
+  for (const invalid of [
+    { seen: 2 },
+    { error: 'offline' },
+    { stopped: true },
+    { criteria: { ...criteria, goal: 'Job' } },
+    { criteria: { ...criteria, targets: 'Specific Person' } },
+    { criteria: department.criteria },
+    { criteria: any.criteria, progress: {} }
+  ]) {
+    assert.equal(broaderResearch({ ...original, ...invalid }), undefined)
+  }
+})
+
 test('Continuing preserves earlier evidence and deduplicates overlapping pages', () => {
   const previous = { checked: 9, found: 4, papers: [{ url: 'a' }], openings: [{ url: 'b' }] }
   const next = { checked: 5, found: 1, papers: [{ url: 'a' }, { url: 'd' }] }

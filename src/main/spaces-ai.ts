@@ -236,7 +236,8 @@ export async function generateDraft(request: DraftRequest): Promise<DraftParts> 
           const key = record.apiKeys[provider]
           if (!key) throw Error('Reconnect your provider in Settings.')
           if (provider === 'openrouter') {
-            if (!route || route.model !== model) throw Error('Choose a free model in Settings.')
+            if (!route || route.model !== model)
+              throw Error('Choose an OpenRouter model in Settings.')
             return routerDraft(key, route, input, signal)
           }
           return runProviderPrompt(

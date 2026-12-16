@@ -102,7 +102,7 @@ pub(super) fn read(html: &Html, page: &Page, layout: &Layout) -> Extraction {
             .flat_map(|item| {
                 item.descendants().filter_map(|text| {
                     let s = text.value().as_text()?.trim();
-                    if s.len() < 3
+                    if (s.len() < 3 && !matches!(s, "AI" | "ML" | "CS"))
                         || s.contains('@')
                         || s.contains("://")
                         || s.chars().filter(char::is_ascii_digit).count() > 5

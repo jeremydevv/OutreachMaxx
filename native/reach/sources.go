@@ -310,6 +310,23 @@ func rank(rows []Contact) {
 
 var suffix = regexp.MustCompile(`\s+\([A-Z0-9-]{1,6}\)$`)
 
+var subjectInitials = regexp.MustCompile(`\b(AI|ML|CS|NLP|HCI|EECS)\b`)
+
+// Look for upper-case acronyms in the research interests of a single computing
+// faculty card. Never use contact details, course lists or adjacent cards as
+// evidence. Keep the source wording intact for the contact drawer and drafts.
+func researchText(l lead, text string) string {
+	if l.Kind == "campus" {
+		switch l.Department {
+		case "Computer science", "Artificial intelligence", "Electrical engineering and computer sciences":
+			if matches := subjectInitials.FindAllString(text, -1); len(matches) > 0 {
+				text += " " + academicTerms(strings.Join(matches, ","))
+			}
+		}
+	}
+	return clean(text)
+}
+
 func (e *engine) match(l lead, r record, addr string) (Contact, bool) {
 	reject := Contact{}
 	if len(r.Email) > 254 || r.Name == "" || r.Role == "" || len(r.Role) > 280 {
@@ -346,7 +363,7 @@ func (e *engine) match(l lead, r record, addr string) (Contact, bool) {
 	case "ifas":
 		source = "UF/IFAS faculty directory"
 	}
-	text := clean(topicText)
+	text := researchText(l, topicText)
 	var topics []string
 	for _, t := range q.topics {
 		if has(text, t) {
@@ -417,7 +434,7 @@ func (e *engine) match(l lead, r record, addr string) (Contact, bool) {
 		// Show relevant page text, bounded to one supporting passage. Keep
 		// publication topics out of source excerpts used for drafting.
 		for _, sentence := range strings.FieldsFunc(r.Text, func(c rune) bool { return c == '.' || c == '!' || c == '?' || c == '\n' }) {
-			if len(sentence) >= 20 && anyTerm(clean(sentence), topics) && !strings.Contains(sentence, "@") {
+			if (len(sentence) >= 20 || l.Kind == "campus") && anyTerm(researchText(l, sentence), topics) && !strings.Contains(sentence, "@") {
 				excerpt = strings.TrimSpace(sentence)
 				break
 			}

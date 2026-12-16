@@ -44,16 +44,24 @@ export function ExperienceList({ profile }: { profile: Profile }): React.JSX.Ele
   )
 }
 
+export interface EntrySelection {
+  active?: string
+  select: (id?: string) => void
+}
+
 export function ExperienceEditor({
   profile,
-  onChange
+  onChange,
+  selection
 }: {
   profile: Profile
   onChange: (v: Profile) => void
+  selection?: EntrySelection
 }): React.JSX.Element {
   const rows = experiences(profile)
   const [blank, resetBlank] = useState(() => blankExperience('initial'))
-  const [active, select] = useState<string>()
+  const [local, setLocal] = useState<string>()
+  const { active, select } = selection ?? { active: local, select: setLocal }
   const [removed, undo] = useState<{ row: Experience; index: number }>()
   const editor = useRef<HTMLDivElement>(null)
   if (!rows.length) rows.push(blank)

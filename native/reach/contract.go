@@ -77,6 +77,7 @@ type Reference struct {
 	Org    string `json:"org"`
 }
 type Progress struct {
+	Department  string      `json:"department,omitempty"`
 	Deeper      bool        `json:"deeper"`
 	Exhausted   bool        `json:"exhausted"`
 	Papers      []Reference `json:"papers,omitempty"`

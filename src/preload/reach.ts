@@ -54,6 +54,7 @@ export interface ReachPaper {
   org: string
 }
 export interface ReachProgress {
+  department?: string
   deeper?: boolean
   exhausted?: boolean
   papers?: ReachPaper[]

@@ -4,6 +4,7 @@ import {
   classify,
   contactMatches,
   type Contact,
+  type Batch,
   type Space,
   type Filters,
   type Mode
@@ -37,6 +38,52 @@ export function researchQuery(space: Space, filters: Filters): ReachCriteria {
     locations: filters.region || (research && filters.organization.trim() ? '' : space.location),
     all: !!filters.allTerms,
     sources: filters.sources || space.source
+  }
+}
+
+// A broader search is a new, explicitly chosen batch. Use the exact criteria
+// saved on the original even if the Space's defaults have since changed.
+export function broaderResearch(batch: Batch):
+  | {
+      label: string
+      detail: string
+      filters: Filters
+      criteria: ReachCriteria
+    }
+  | undefined {
+  const query = batch.criteria
+  if (
+    !query ||
+    query.goal !== 'Research' ||
+    query.targets ||
+    batch.stopped ||
+    batch.error ||
+    batch.seen
+  )
+    return
+  const filters = { ...batch.filters, allTerms: false }
+  if (query.all && terms(query.keywords).length > 1) {
+    return {
+      label: 'Match any topic',
+      detail: 'Start a separate batch with any of these topics. Your other filters stay the same.',
+      filters,
+      criteria: { ...query, all: false, keywords: '' }
+    }
+  }
+  const department = batch.progress?.department?.trim()
+  if (
+    !department ||
+    !query.institution ||
+    terms(query.institution).length !== 1 ||
+    terms(query.topics).some((t) => t.toLowerCase() === department.toLowerCase())
+  )
+    return
+  return {
+    label: 'Search ' + department,
+    detail:
+      'Try a broader topic at ' + query.institution + '. Your original search will stay saved.',
+    filters: { ...filters, keywords: department },
+    criteria: { ...query, topics: department, keywords: '', all: false }
   }
 }
 

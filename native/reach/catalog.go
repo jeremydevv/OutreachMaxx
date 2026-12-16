@@ -161,7 +161,8 @@ func (e *engine) directories(ctx context.Context, sites []campus) {
 	}
 	// One small department page often has no matches for a specific specialty.
 	// Follow confirmed pagination while there is room in the requested batch.
-	if len(e.q.orgs) == 1 && e.q.orgs[0] != "" {
+	scoped := len(e.q.orgs) == 1 && e.q.orgs[0] != ""
+	if scoped {
 		if e.q.Deeper {
 			maxPages = 8
 		} else {
@@ -187,6 +188,11 @@ func (e *engine) directories(ctx context.Context, sites []campus) {
 			if r.err != nil {
 				e.problem(r.site.org, r.err)
 				return true
+			}
+			// Offer a wider search only for a department that actually responded.
+			// The displayed name comes from our fixed directory registry.
+			if scoped && len(sites) == 1 && !anyTerm(clean(r.site.department), e.q.topics) && len(e.q.targets) == 0 {
+				e.progress.Department = r.site.department
 			}
 			e.progress.Checked += len(r.rows)
 			// A faster directory must not crowd out confirmed matches already in
@@ -222,6 +228,12 @@ func (e *engine) directories(ctx context.Context, sites []campus) {
 		// An interrupted run can end mid-page. Consume its remaining rows before
 		// counting the next page against this run's allowance.
 		if e.progress.Skipped > before && maxPages < 12 {
+			maxPages++
+		}
+		// A narrow topic may not appear in the first few alphabetical pages.
+		// Keep following confirmed pagination when an institution was specified,
+		// without relaxing the requested filters or the network request budget.
+		if scoped && e.progress.Found == 0 && step+1 == maxPages && maxPages < 9 {
 			maxPages++
 		}
 		jobs = next

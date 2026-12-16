@@ -81,7 +81,7 @@ export async function sharedDirectory(input: DirectoryAction): Promise<Directory
   const { account } = await readCredentials()
   const origin = accountOrigin()
   if (!account || account.origin !== origin || account.expires * 1000 <= Date.now())
-    throw Error('Sign in to OutreachMaxx to use the shared directory.')
+    throw Error('Sign in to OutreachMaxx to use the shared catalog.')
   if (input.action === 'access') return status(account)
   if (input.action === 'enable' || input.action === 'disable') {
     if (
@@ -171,7 +171,7 @@ export async function sharedDirectory(input: DirectoryAction): Promise<Directory
       if (result.status === 429) throw Error('Directory limit reached. Try again later.')
       if (['proof_required', 'invalid_proof', 'expired_proof'].includes(error))
         throw Error('This submission could not be verified. Review the profiles and try again.')
-      throw Error('Sign in to OutreachMaxx again to use the shared directory.')
+      throw Error('Sign in to OutreachMaxx again to use the shared catalog.')
     }
     return result
   }
@@ -208,7 +208,7 @@ export async function sharedDirectory(input: DirectoryAction): Promise<Directory
         : 'Check the published name, campus email and university link.'
     )
   if (!response.ok || !response.headers.get('content-type')?.includes('application/json'))
-    throw Error('The shared directory is unavailable. Your local contacts are unchanged.')
+    throw Error('The shared catalog is unavailable. Your local contacts are unchanged.')
   const data = (await response.json()) as DirectoryResult
   if (!Array.isArray(data.items) || data.items.length > 100)
     throw Error('The directory returned an invalid list.')

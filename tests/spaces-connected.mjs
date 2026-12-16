@@ -653,7 +653,29 @@ try {
       JSON.stringify(results),
       /Lab analyst|Jordan|resume|member0|private fixture|linkedin/i
     )
-    await click('Find people')
+    // An existing consent and key fingerprint must not grant publishing on
+    // a device without the helper. Browsing and withdrawal stay available.
+    await click('Close')
+    await app.evaluate(() => {
+      process.env.OUTREACH_TEST_NO_SIGNER = '1'
+    })
+    assert.equal((await api()).sharedDirectory, 'search')
+    const access = (await catalog({ action: 'access' })).access
+    assert.equal(access.canSign, false)
+    assert.equal(access.device, undefined)
+    await assert.rejects(catalog({ action: 'publish', people: [] }), /hardware-backed signing key/)
+    await assert.rejects(
+      catalog({ action: 'enable', accepted: true, revision: access.revision, device: true }),
+      /hardware-backed signing key/
+    )
+    await click('Back to Reach')
+    await click('Settings')
+    await click('Catalog settings')
+    await text('Search only').waitFor()
+    assert.equal(await button('Verify this Mac').count(), 0)
+    await click('Search catalog')
+    await label('Search shared profiles').waitFor()
+    assert.equal(await button('Share profiles').count(), 0)
     await label('Search shared profiles').fill('memory')
     await dialog().getByRole('button', { name: 'Search', exact: true }).click()
     await button('In Space').waitFor()

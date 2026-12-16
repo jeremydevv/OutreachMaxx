@@ -1,8 +1,17 @@
 import { app } from 'electron'
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const supportsDirectoryKey = (): boolean => process.platform === 'darwin'
+function helperPath(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'vault', 'OutreachDirectoryKey')
+    : join(app.getAppPath(), '.runtime', 'vault', 'OutreachDirectoryKey')
+}
+
+export function canSignDirectory(): boolean {
+  return process.platform === 'darwin' && existsSync(helperPath())
+}
 
 // The renderer cannot request a signature or choose the origin, key, or token.
 // No software fallback. Browsing and withdrawal don't require the signing key.
@@ -10,16 +19,13 @@ export async function directoryDevice(
   origin: string,
   proof?: { nonce: string; checksum: string }
 ): Promise<string> {
-  if (!supportsDirectoryKey())
+  if (!canSignDirectory())
     throw Error(
       'Sharing requires a hardware-backed signing key. You can still search and withdraw profiles.'
     )
-  const path = app.isPackaged
-    ? join(process.resourcesPath, 'vault', 'OutreachDirectoryKey')
-    : join(app.getAppPath(), '.runtime', 'vault', 'OutreachDirectoryKey')
   return new Promise((resolve, reject) => {
     const child = execFile(
-      path,
+      helperPath(),
       [proof ? 'sign' : 'public', origin],
       {
         env: { PATH: '/usr/bin:/bin', HOME: app.getPath('home') },

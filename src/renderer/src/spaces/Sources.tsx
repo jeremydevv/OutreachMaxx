@@ -160,7 +160,12 @@ export function SharedDirectory({
   disabled?: boolean
   signing?: boolean
 }): React.JSX.Element {
-  const { space } = useWorkspace()
+  const { space, live } = useWorkspace()
+  const canShare = live?.sharedDirectory === 'publish' && signing
+  const tabs = views.filter(
+    (label) =>
+      label === 'My contributions' || (!disabled && (label !== 'Share profiles' || canShare))
+  )
   const add = usePublicContact()
   const [page, view] = useState<View>(manage ? 'My contributions' : 'Find people')
   const [selected, pick] = useState<string[]>([])
@@ -264,22 +269,17 @@ export function SharedDirectory({
         {(email) => (
           <div className="ox-live-form">
             <div className="ox-directory-tabs" role="group" aria-label="Directory">
-              {views
-                .filter(
-                  (v) =>
-                    v === 'My contributions' || (!disabled && (v !== 'Share profiles' || signing))
-                )
-                .map((label) => (
-                  <button
-                    type="button"
-                    key={label}
-                    aria-pressed={label === page}
-                    disabled={!!busy}
-                    onClick={() => change(label)}
-                  >
-                    {label}
-                  </button>
-                ))}
+              {tabs.map((label) => (
+                <button
+                  type="button"
+                  key={label}
+                  aria-pressed={label === page}
+                  disabled={!!busy}
+                  onClick={() => change(label)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
             {page === 'Find people' && (
               <>

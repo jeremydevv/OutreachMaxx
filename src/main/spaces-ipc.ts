@@ -27,7 +27,7 @@ import { readDetails, verifyPublished, profileURL } from './spaces-profile'
 import { onModelState, unloadModel } from './models/device'
 import { DraftNeedsReview } from './draft-contract'
 import { fetchRoutes } from './openrouter'
-import { sharedDirectory } from './spaces-directory'
+import { directoryAccess, sharedDirectory } from './spaces-directory'
 import type {
   ReachCriteria,
   ReachOptions,
@@ -93,7 +93,7 @@ export function registerSpaces(window: BrowserWindow): void {
   })
   register('load', async () => {
     const [saved, mail, ai] = await Promise.all([readWorkspace(), readMail(), getProviders()])
-    return { saved, mail, ai }
+    return { saved, mail, ai, sharedDirectory: directoryAccess() }
   })
   register('save', saveWorkspace, 66_000_000)
   register('file', storeFile)

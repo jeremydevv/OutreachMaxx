@@ -155,7 +155,7 @@ function Access({ email }: { email: string }): React.JSX.Element {
                   ? 'Device key · ' + memberDevice.match(/.{4}/g)?.join(' ')
                   : access?.canSign
                     ? 'Verify this Mac to contribute profiles you select.'
-                    : 'Sharing requires a Mac with a Secure Enclave.'}
+                    : 'You can search profiles and withdraw earlier contributions on this device.'}
               </p>
             </div>
             {!memberDevice && access?.canSign && (
@@ -212,7 +212,8 @@ function Access({ email }: { email: string }): React.JSX.Element {
 }
 
 export function CatalogSettings(): React.JSX.Element {
-  const { route, go } = useWorkspace()
+  const { route, go, live } = useWorkspace()
+  const canShare = live?.sharedDirectory === 'publish'
   const [problem, warn] = useState('')
   const fromReach = route.catalog === 'reach'
   function policy(page: 'privacy' | 'terms'): void {
@@ -269,10 +270,11 @@ export function CatalogSettings(): React.JSX.Element {
           <section>
             <Glyph name="contacts" size={19} />
             <div>
-              <h2>Choose what to share</h2>
+              <h2>{canShare ? 'Choose what to share' : 'Search only on this device'}</h2>
               <p>
-                Review each public name, role, institution, email and source link. Your notes,
-                documents and email history stay private.
+                {canShare
+                  ? 'Review each public name, role, institution, email and source link. Your notes, documents and email history stay private.'
+                  : 'Find faculty and manage earlier contributions. Sharing a new profile requires a device with a supported signing key.'}
               </p>
             </div>
           </section>

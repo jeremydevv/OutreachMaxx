@@ -97,7 +97,7 @@ export function Settings(): React.JSX.Element {
       return
     }
   }
-  if (live && route.catalog) return <CatalogSettings />
+  if (live?.sharedDirectory && route.catalog) return <CatalogSettings />
   return (
     <main className="ox-page ox-preferences">
       <div className="ox-page-title">
@@ -310,7 +310,7 @@ export function Settings(): React.JSX.Element {
           </div>
         </div>
       )}
-      {live && (
+      {live?.sharedDirectory && (
         <div className="ox-setting-section">
           <div>
             <h2>Shared catalog</h2>

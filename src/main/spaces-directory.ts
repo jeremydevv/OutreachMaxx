@@ -1,26 +1,38 @@
 import { createHash, createPublicKey, randomBytes, verify } from 'node:crypto'
-import { directoryDevice, supportsDirectoryKey } from './directory-device'
-import { accountOrigin } from './browser-handoff'
+import { canSignDirectory, directoryDevice } from './directory-device'
+import { accountOrigin, developmentBuild } from './browser-handoff'
 import { shell } from 'electron'
 import { readCredentials, updateCredentials, type CredentialRecord } from './credentials'
 import { publicSource, text, emailAddress } from './outreach-domain'
 import { withSpaceStore } from './desk-service'
 import { evidenceFor } from './spaces-store'
-import type { DirectoryAction, DirectoryResult, DirectoryItem } from '../preload/spaces'
+import type {
+  DirectoryAccess,
+  DirectoryAction,
+  DirectoryResult,
+  DirectoryItem
+} from '../preload/spaces'
+
+// Only the development service has storage and moderation for shared profiles.
+export function directoryAccess(): DirectoryAccess | undefined {
+  if (!developmentBuild()) return
+  return canSignDirectory() ? 'publish' : 'search'
+}
 
 // Consent belongs to the encrypted OutreachMaxx sign-in, never a sender account.
 // Replacing that sign-in or changing these terms requires a new decision.
 const revision = 'catalog-2026-12-16'
 type Member = NonNullable<CredentialRecord['account']>
-function status(member: Member): DirectoryResult {
+function status(member: Member, access: DirectoryAccess): DirectoryResult {
+  const canSign = access === 'publish'
   const enabled = member.catalog?.revision === revision
-  const device = enabled ? member.catalog?.device : undefined
+  const device = enabled && canSign ? member.catalog?.device : undefined
   return {
     items: [],
     access: {
       revision,
       enabled,
-      canSign: supportsDirectoryKey(),
+      canSign,
       ...(device ? { device: device.slice(0, 12).toUpperCase() } : {})
     }
   }
@@ -68,6 +80,10 @@ function academic(value: string): string {
   return url.href
 }
 export async function sharedDirectory(input: DirectoryAction): Promise<DirectoryResult> {
+  // A saved consent is never a capability. Check the running build before any
+  // account access, external navigation or catalog request.
+  const access = directoryAccess()
+  if (!access) throw Error('The shared directory is unavailable.')
   if (input?.action === 'policy') {
     if (input.page !== 'privacy' && input.page !== 'terms') throw Error('Choose a policy.')
     await shell.openExternal(new URL('/' + input.page, accountOrigin()).href)
@@ -78,11 +94,16 @@ export async function sharedDirectory(input: DirectoryAction): Promise<Directory
     !['access', 'enable', 'disable', 'mine', 'publish', 'search', 'withdraw'].includes(input.action)
   )
     throw Error('Choose a directory action.')
+  if (
+    access !== 'publish' &&
+    (input.action === 'publish' || (input.action === 'enable' && input.device))
+  )
+    throw Error('Sharing requires a hardware-backed signing key.')
   const { account } = await readCredentials()
   const origin = accountOrigin()
   if (!account || account.origin !== origin || account.expires * 1000 <= Date.now())
     throw Error('Sign in to OutreachMaxx to use the shared catalog.')
-  if (input.action === 'access') return status(account)
+  if (input.action === 'access') return status(account, access)
   if (input.action === 'enable' || input.action === 'disable') {
     if (
       input.action === 'enable' &&
@@ -102,7 +123,7 @@ export async function sharedDirectory(input: DirectoryAction): Promise<Directory
         throw Error('Your sign-in changed. Sign in again to review catalog access.')
       if (input.action === 'disable') delete saved.catalog
       else saved.catalog = { revision, acceptedAt: Date.now(), device }
-      return status(saved)
+      return status(saved, access)
     })
   }
   // Allow existing members to view or withdraw their contributions at any time.

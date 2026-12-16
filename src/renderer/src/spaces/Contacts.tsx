@@ -155,7 +155,7 @@ export function Contacts(): React.JSX.Element {
     setTag(value)
     setDetail(undefined)
     setTab('All')
-    setPicked([])
+    keepVisible((p) => !value || p.tags.includes(value))
   }
   const filtered = people.filter((p) => (!tag || p.tags.includes(tag)) && contactMatches(p, q))
   const visible = filtered
@@ -167,6 +167,11 @@ export function Contacts(): React.JSX.Element {
       return b.score - a.score
     })
   const selected = visible.filter((p) => picked.includes(p.id))
+  // Keep a visible selection through a filter change. A contact hidden by
+  // that change must be explicitly selected again before a bulk action.
+  function keepVisible(matches: (p: Contact) => boolean): void {
+    setPicked(selected.filter(matches).map((p) => p.id))
+  }
   const eligible = selected.filter((p) => !p.messages.length && !p.draft)
   const confirmed = eligible.filter(canApproveContact)
   const ready = confirmed.filter((p) => p.decision === 'Ready')
@@ -429,7 +434,7 @@ export function Contacts(): React.JSX.Element {
                   aria-pressed={tab === k}
                   onClick={() => {
                     setTab(k)
-                    setPicked([])
+                    keepVisible((p) => k === 'All' || groupOf(p) === k)
                   }}
                 >
                   {k}{' '}
@@ -447,7 +452,7 @@ export function Contacts(): React.JSX.Element {
               value={q}
               onChange={(v) => {
                 setQ(v)
-                setPicked([])
+                keepVisible((p) => contactMatches(p, v))
               }}
             />
             {(!!tags.length || tag) && (

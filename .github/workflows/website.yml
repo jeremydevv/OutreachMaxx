@@ -7,6 +7,11 @@ on:
     branches: [main, development]
     paths: ['website/**', '.github/workflows/website.yml']
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publish this branch after checks pass
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,12 +43,40 @@ jobs:
         run: node tests/browser.mjs
       - name: Desktop and mobile in WebKit
         run: BROWSER=webkit node tests/browser.mjs
-  deploy:
+  deployment-access:
     needs: verify
     if: >-
       github.repository == 'jeremydevv/OutreachMaxx' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy)) &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions: {}
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
+      deployment: false
+    outputs:
+      ready: ${{ steps.access.outputs.ready }}
+    steps:
+      - name: Check deployment configuration
+        id: access
+        env:
+          READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.D1_DATABASE_ID != '' && secrets.SITE_OPERATOR != '' }}
+        run: |
+          echo "ready=$READY" >> "$GITHUB_OUTPUT"
+          if [[ "$READY" != true ]]; then
+            reason="Deployment skipped. Configure the branch's environment secrets to enable publishing."
+            echo "$reason" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              echo "::error::$reason"
+              exit 1
+            fi
+            echo "::warning::$reason"
+          fi
+
+  deploy:
+    needs: deployment-access
+    if: needs.deployment-access.outputs.ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     concurrency:

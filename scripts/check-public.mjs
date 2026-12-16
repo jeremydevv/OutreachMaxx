@@ -4,8 +4,8 @@ import { lstatSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const restrictedPaths = [
-  /(^|\/)(docs|notes|design|\.git|\.runtime|\.codex|\.claude|node_modules|artifacts|dist|out|profiles?|user-data|coverage|\.wrangler|secrets|target)(\/|$)/i,
-  /(^|\/)(\.env.*|\.npmrc|\.dev\.vars.*|\.netrc|\.git-credentials|auth\.json|credentials.*\.json|client[_-]secret.*\.json|oauth-clients\.json|id_(rsa|ecdsa|ed25519).*|wrangler\..+\.jsonc|agents\.md|[^/]*handoff[^/]*\.md)$/i,
+  /(^|\/)(docs|notes|design|\.git|\.runtime|\.codex|\.claude|\.agents|\.ssh|\.aws|\.gnupg|\.?credentials|node_modules|artifacts|dist|out|profiles?|user-data|coverage|\.wrangler|secrets|target)(\/|$)/i,
+  /(^|\/)([^/]*\.env(?:[.].*|rc.*)?|\.profile|\.npmrc|\.dev\.vars.*|\.netrc|\.git-credentials|(?:[^/.]+\.)?auth\.json|\.?credentials?.*\.json|\.token|\.?tokens\.json|(?:[^/]+[-_])?service-account.*\.json|client[_-]secret.*\.json|oauth-clients.*\.json|id_(rsa|ecdsa|ed25519).*|wrangler\..+\.jsonc|agents\.md|[^/]*handoff[^/]*\.md)$/i,
   /\.(local|private)(\.|$)/i,
   /\.(sqlite[0-9]*|db[0-9]*)(?:-.*)?$|\.(pem|pfx|p8|p12|key|jks|kdbx|enc|keychain-db|mobileprovision|mobileconfig|har|log|trace|dump|eml|msg|mbox|safetensors|gguf|onnx|ckpt|pth|pt|mlmodel|dmg|exe|zip|tgz|tar|tar\.gz|asar|appimage|msi|pkg|bin|dll|dylib|node|so|mov|mp4|webm)$/i
 ]

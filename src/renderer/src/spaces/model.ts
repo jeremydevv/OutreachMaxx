@@ -198,6 +198,7 @@ export interface Profile extends Education {
   name: string
   interests: string
   projects: string
+  experience?: import('./experience').Experience[]
   signature: string
   skills?: string
   otherSchools?: Education[]
@@ -238,6 +239,7 @@ export const pages = [
 ] as const
 export type Page = (typeof pages)[number]
 export interface Destination {
+  catalog?: 'reach' | 'settings'
   page: Page
   space?: string
   person?: string

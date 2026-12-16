@@ -1,5 +1,5 @@
 import { companies } from '../../../preload/boards'
-import { SharedDirectory } from './Sources'
+import { CatalogButton } from './CatalogSettings'
 import { researchQuery } from './publicResearch'
 import { SpaceGlyph } from './SpaceIcon'
 import { SpaceDrawer } from './SpaceForm'
@@ -149,9 +149,13 @@ function SearchFilters({
           directory={
             key === 'region'
               ? 'location'
-              : key === 'organization' && research
-                ? 'institution'
-                : undefined
+              : key === 'roles'
+                ? 'role'
+                : key === 'exclude'
+                  ? 'topic'
+                  : key === 'organization' && research
+                    ? 'institution'
+                    : undefined
           }
           onChange={(items) => setDraft((prev) => ({ ...prev, [key]: items.join(', ') }))}
         />
@@ -450,7 +454,6 @@ export function Reach(): React.JSX.Element {
   const [menuVersion, reopen] = useState(0)
   const [query, setQuery] = useState('')
   const [field, focusField] = useState<Facet>()
-  const [sharing, share] = useState(false)
   const [editing, editSpace] = useState(false)
   const compose = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -462,11 +465,15 @@ export function Reach(): React.JSX.Element {
   const { filters, amount, mode } = pending
   const keywords = terms(filters.keywords)
   const preview = { ...filters, keywords: uniqueTerms([...keywords, query.trim()]).join(', ') }
-  const locations = useDirectory('location', query, query.trim().length >= 3)
+  const typing = query.trim().length >= 2
+  const locations = useDirectory('location', query, typing)
+  const subjects = useDirectory('topic', query, typing)
+  const jobs = useDirectory('role', query, typing)
+  const abilities = useDirectory('skill', query, typing)
   const universities = useDirectory(
     space.goal === 'Research' ? 'institution' : undefined,
     query,
-    query.trim().length >= 3
+    typing
   )
   const topics = uniqueTerms([...terms(space.topics), ...terms(data.profile.interests)])
   const directory = !!live
@@ -491,7 +498,7 @@ export function Reach(): React.JSX.Element {
   const org = space.goal === 'Research' ? 'Institution' : 'Company'
   const items: Suggestion[] = [
     ...topics.map((value) => ({ value, icon: 'tag' as const, note: 'Topic' })),
-    ...uniqueTerms([...typicalRegions, ...locations.map((l) => l.value)]).map((value) => ({
+    ...typicalRegions.map((value) => ({
       value,
       icon: 'location' as const,
       kind: 'region',
@@ -499,8 +506,7 @@ export function Reach(): React.JSX.Element {
       note: 'Location'
     })),
     ...uniqueTerms([
-      ...(space.goal === 'Research' ? schools : [...space.people.map((p) => p.org), ...companies]),
-      ...universities.map((u) => u.value)
+      ...(space.goal === 'Research' ? schools : [...space.people.map((p) => p.org), ...companies])
     ]).map((value) => ({
       value,
       icon: 'school' as const,
@@ -508,6 +514,14 @@ export function Reach(): React.JSX.Element {
       note: org
     }))
   ]
+  // Interleave equally relevant matches so one large index can't fill the menu.
+  for (let i = 0; i < 6; i++) {
+    if (subjects[i]) items.push({ ...subjects[i], note: 'Topic' })
+    if (locations[i]) items.push({ ...locations[i], kind: 'region', note: 'Location' })
+    if (universities[i]) items.push({ ...universities[i], kind: 'organization', note: org })
+    if (abilities[i]) items.push({ ...abilities[i], note: 'Skill' })
+    if (jobs[i]) items.push({ ...jobs[i], kind: 'roles', note: 'Role' })
+  }
   if (!query) {
     // Give each kind of refinement one visible starting point before the user types.
     const featured = [
@@ -565,12 +579,7 @@ export function Reach(): React.JSX.Element {
     <main className="ox-page ox-reach" data-first={first} aria-label="Reach">
       <div className="ox-page-title">
         <h1>{first ? 'Let’s start reaching' : 'Reach'}</h1>
-        {live && space.goal === 'Research' && (
-          <Action size="small" className="push" icon="contacts" onClick={() => share(true)}>
-            Shared directory
-          </Action>
-        )}
-        {live && sharing && <SharedDirectory close={() => share(false)} />}
+        {live && space.goal === 'Research' && <CatalogButton />}
       </div>
       <div className="ox-launch" ref={compose}>
         <div className="ox-target">
@@ -629,10 +638,12 @@ export function Reach(): React.JSX.Element {
               onQuery={setQuery}
               onChange={(items) => update({ ...filters, keywords: items.join(', ') })}
               onSelect={(item) => {
-                if (item.kind === 'region' || item.kind === 'organization')
+                if (item.kind === 'region' || item.kind === 'organization' || item.kind === 'roles')
                   update({
                     ...filters,
-                    [item.kind]: uniqueTerms([...terms(filters[item.kind]), item.value]).join(', ')
+                    [item.kind]: uniqueTerms([...terms(filters[item.kind] || ''), item.value]).join(
+                      ', '
+                    )
                   })
               }}
               onSubmit={submit}

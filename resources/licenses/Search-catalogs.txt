@@ -1,0 +1,37 @@
+OutreachMaxx search and education suggestions
+
+O*NET® 31.1 Database, U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under the Creative Commons Attribution 4.0 International License. https://www.onetcenter.org/database.html
+OutreachMaxx has selected, deduplicated, reformatted, reordered and supplemented job titles and software skill examples. USDOL/ETA has not approved, endorsed or tested these changes. O*NET® is a trademark of USDOL/ETA.
+https://www.onetcenter.org/license_db.html
+
+GeoNames geographical data, https://www.geonames.org/export/ (Creative Commons Attribution 4.0 International). City, region and country labels selected and normalized. Duplicate labels, coordinates and population counts omitted.
+
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+OpenAlex concept labels, https://openalex.org/ (CC0).
+NCES Common Core of Data 2025–26 public school directory, CIP 2020 and SCED 13.0, https://nces.ed.gov/. Names, cities, state abbreviations, program titles and course names/codes only.
+
+Hipo university domains list, https://github.com/Hipo/university-domains-list
+
+The MIT License (MIT)
+
+Copyright (c) 2014-2025 Hipo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

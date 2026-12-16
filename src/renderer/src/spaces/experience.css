@@ -1,0 +1,132 @@
+.spaces-app {
+  & .ox-cv,
+  & .ox-cv-form,
+  & .ox-cv-list {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  & .ox-cv-form,
+  & .ox-cv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .ox-cv-title,
+  & .ox-cv-tools,
+  & .ox-cv-tabs,
+  & .ox-cv-skills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .ox-cv-title {
+    align-items: end;
+  }
+  & .ox-cv-title .ox-field {
+    flex: 1;
+  }
+  & .ox-cv-title > button {
+    margin-bottom: 4px;
+  }
+  & .ox-cv-title > button:hover {
+    color: var(--om-danger, #b42318);
+  }
+  & .ox-cv-pair,
+  & .ox-cv-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: end;
+  }
+  & .ox-cv-dates {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+  & .ox-cv-dates > label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  & .ox-cv-tools {
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  & .ox-cv-tabs {
+    overflow: auto;
+    scrollbar-width: thin;
+    padding: 2px;
+    gap: 6px;
+  }
+  & .ox-cv-tabs button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 240px;
+    min-width: 0;
+    padding: 8px 12px 8px 8px;
+    color: var(--muted);
+    border-radius: 12px;
+    font-size: 14px;
+    background: var(--soft);
+    border: 1px solid transparent;
+    flex-shrink: 0;
+  }
+  & .ox-cv-tabs strong {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    font-weight: 550;
+  }
+  & .ox-cv-tabs button[aria-pressed='true'] {
+    background: var(--selected);
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 23%, transparent);
+  }
+  & .ox-cv-tabs button > span {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    background: var(--glass-fill);
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  & .ox-cv-tabs button[aria-pressed='true'] > span {
+    color: white;
+    background: var(--accent);
+  }
+  & .ox-cv-list article {
+    display: grid;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  }
+  & .ox-cv-list h4 {
+    font-size: 16px;
+    font-weight: 590;
+    margin: 0;
+    color: var(--ink);
+  }
+  & .ox-cv-list small {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  & .ox-cv-list article + article {
+    border-top: 1px solid var(--line);
+    padding-top: 15px;
+  }
+  & .ox-cv-skills {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  & .ox-cv-skills span {
+    font-size: 13px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: var(--soft);
+    color: var(--muted);
+  }
+}

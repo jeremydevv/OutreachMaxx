@@ -1,6 +1,7 @@
 // Only resolved by the test bundle. Production uses the native hardware key.
 import { generateKeyPairSync, sign } from 'node:crypto'
 const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+export const supportsDirectoryKey = (): boolean => true
 export async function directoryDevice(
   origin: string,
   proof?: { nonce: string; checksum: string }

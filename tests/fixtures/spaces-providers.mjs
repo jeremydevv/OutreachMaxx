@@ -52,7 +52,17 @@ globalThis.fetch = async (input, init = {}) => {
                 safety_retention: false,
                 supported_parameters: ['structured_outputs', 'response_format', 'max_tokens'],
                 pricing: { prompt: '0', completion: '0' }
-              }
+              },
+              ...['US', 'EU'].map((region, n) => ({
+                model_id: 'fixture/premium',
+                tag: 'example/' + region.toLowerCase(),
+                provider_name: 'Example ' + region,
+                model_name: 'Premium',
+                status: 0,
+                safety_retention: false,
+                supported_parameters: ['structured_outputs', 'response_format', 'max_tokens'],
+                pricing: { prompt: n ? '0.000001' : '0.000002', completion: '0.000008' }
+              }))
             ]
       })
     if (auth !== 'Bearer fixture-router') return new Response(null, { status: 401 })

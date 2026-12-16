@@ -9,10 +9,15 @@ export type CredentialRecord = {
   version: 1
   active: { kind: 'api'; provider: ApiProvider } | { kind: 'chatgpt'; clientId: string } | null
   apiKeys: Partial<Record<ApiProvider, string>>
-  account?: { token: string; expires: number; origin: string }
+  account?: {
+    token: string
+    expires: number
+    origin: string
+    catalog?: { revision: string; acceptedAt: number; device?: string }
+  }
   hostId?: string
   spacesAI?: import('../preload/spaces').DraftProvider | null
-  spacesRouter?: import('../preload/spaces').FreeRoute
+  spacesRouter?: import('../preload/spaces').RouterRoute
   chatgpt?: Record<string, ChatGPTCredential>
 }
 
@@ -73,7 +78,14 @@ export async function readCredentials(): Promise<CredentialRecord> {
   ) {
     throw new Error('Stored credentials could not be read.')
   }
-  return parsed as CredentialRecord
+  const record = parsed as CredentialRecord
+  if (
+    record.apiKeys?.openrouter &&
+    !record.spacesRouter &&
+    record.spacesAI?.provider === 'openrouter'
+  )
+    record.spacesRouter = record.spacesAI.route
+  return record
 }
 
 export async function writeCredentials(record: CredentialRecord): Promise<void> {

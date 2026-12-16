@@ -1,7 +1,9 @@
+import { ExperienceEditor, ExperienceList } from './ExperienceEditor'
+import { tidyExperience } from './experience'
 import { useState, type FormEvent } from 'react'
 import { Cancel, Action, Avatar, Badge, Control, Modal } from './UI'
 import { Choice, Disclosure } from './Controls'
-import { TokenField } from './TokenField'
+import { SuggestInput, TokenField } from './TokenField'
 import { interests, skills, terms, uniqueTerms } from './tokens'
 import { courseSuggestions } from './catalog/courses'
 import { Glyph } from './Glyph'
@@ -70,6 +72,56 @@ function SchoolFields({
     placeholder = '',
     maxLength = 160
   ): React.JSX.Element {
+    if (['school', 'program', 'start', 'end', 'scale', 'awards'].includes(key)) {
+      const year = new Date().getFullYear()
+      const years = Array.from({ length: 80 }, (_, i) =>
+        String(year + (key === 'end' ? 12 : 1) - i)
+      ).sort(
+        (a, b) =>
+          Math.abs(+a - year - (key === 'end' ? 2 : -2)) -
+          Math.abs(+b - year - (key === 'end' ? 2 : -2))
+      )
+      const suggestions =
+        key === 'awards'
+          ? [
+              'Honor Roll',
+              'National Honor Society',
+              'AP Scholar',
+              'AP Scholar with Distinction',
+              'AP Scholar with Honor',
+              'National Merit Semifinalist',
+              'National Merit Finalist',
+              'Science Olympiad',
+              'Dean’s List',
+              'President’s List',
+              'Cum laude',
+              'Magna cum laude',
+              'Summa cum laude',
+              'IB Diploma',
+              'Phi Theta Kappa',
+              'Science National Honor Society'
+            ]
+          : key === 'scale'
+            ? ['4.0', '5.0', '100', '10', '7', '6.0']
+            : key === 'start' || key === 'end'
+              ? years
+              : []
+      return (
+        <div className="ox-field">
+          {label}
+          <SuggestInput
+            label={label}
+            limit={maxLength}
+            required={key === 'school' && required}
+            placeholder={placeholder}
+            value={value[key] || ''}
+            directory={key === 'school' ? 'school' : key === 'program' ? 'program' : undefined}
+            suggestions={suggestions}
+            onChange={(v) => set(key, v)}
+          />
+        </div>
+      )
+    }
     return (
       <label className="ox-field">
         {label}
@@ -96,6 +148,7 @@ function SchoolFields({
         Coursework
         <TokenField
           label="Coursework"
+          directory="course"
           suggestions={courseSuggestions(value.level)}
           limit={900}
           values={terms(value.courses || '')}
@@ -183,6 +236,7 @@ export function ProfileFields({
       Interests
       <TokenField
         label="Interests"
+        directory="topic"
         limit={320}
         suggestions={interests}
         values={terms(value.interests)}
@@ -196,6 +250,7 @@ export function ProfileFields({
       Skills
       <TokenField
         label="Skills"
+        directory="skill"
         values={terms(value.skills || '')}
         onChange={(v) => update('skills', v.join(', '))}
         suggestions={skills}
@@ -205,16 +260,10 @@ export function ProfileFields({
     </div>
   )
   const projects = (
-    <label className="ox-field">
-      Projects and experience
-      <textarea
-        rows={3}
-        maxLength={700}
-        value={value.projects}
-        placeholder="Describe a project you’d like to mention in your emails."
-        onChange={(e) => update('projects', e.target.value)}
-      />
-    </label>
+    <div>
+      {!section && <h3>Projects and experience</h3>}
+      <ExperienceEditor profile={value} onChange={onChange} />
+    </div>
   )
   const signature = (
     <label className="ox-field">
@@ -566,7 +615,10 @@ export function Profile(): React.JSX.Element {
   function submit(e: FormEvent): void {
     e.preventDefault()
     if (!form?.name.trim() || hasDuplicate) return
-    save({ ...form, name: form.name.trim(), school: form.school.trim() }, 'Profile saved')
+    save(
+      { ...tidyExperience(form), name: form.name.trim(), school: form.school.trim() },
+      'Profile saved'
+    )
   }
   function saveSchool(s: Education): void {
     if (record === 0) save(withPrimary(p, s), 'Education saved')
@@ -710,7 +762,7 @@ export function Profile(): React.JSX.Element {
           </section>
           <section>
             {title('projects')}
-            <p className="ox-lines">{p.projects || 'No projects added'}</p>
+            <ExperienceList profile={p} />
           </section>
         </div>
         <aside>
@@ -752,7 +804,13 @@ export function Profile(): React.JSX.Element {
       {form && (
         <Modal
           title={section ? sectionTitles[section] : 'Edit profile'}
-          className={section ? 'ox-edit-section' : 'ox-edit-profile'}
+          className={
+            section === 'projects'
+              ? 'ox-edit-profile ox-edit-experience'
+              : section
+                ? 'ox-edit-section'
+                : 'ox-edit-profile'
+          }
           onClose={() => setForm(undefined)}
         >
           <form onSubmit={submit}>

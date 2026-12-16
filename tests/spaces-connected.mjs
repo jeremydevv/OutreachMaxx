@@ -85,7 +85,7 @@ await build({
             contents: [
               'import {runner,verifyFacultyProfile,helperDirectory} from "./tests/fixtures/reach.ts";',
               'export {verifyFacultyProfile,helperDirectory};',
-              'export const runReach=runner({facultyPages:' +
+              'const initial=runner({facultyPages:' +
                 JSON.stringify([
                   {
                     name: 'Ari Widget',
@@ -102,7 +102,13 @@ await build({
                     researchExcerpt: 'Studies recognition and recall in memory tasks.'
                   }
                 ]) +
-                '})'
+                '})',
+              'export async function runReach(...args){',
+              ' if (!globalThis.appendPage) return initial(...args);',
+              ' const page=runner({facultyPages:[{name:"Chen Example",institution:"Fixture University",url:"https://fixture.edu/people/chen",emails:["chen@fixture.edu"]}]});',
+              ' await new Promise(resolve=>{globalThis.releasePage=resolve});',
+              ' return page(...args);',
+              '}'
             ].join('\n')
           }
         })
@@ -294,23 +300,47 @@ try {
   await click('Continue')
   await page.getByRole('heading', { name: 'Skills and projects' }).waitFor()
   await button('Remove Python').waitFor()
-  assert.match(await label('Project 1').inputValue(), /sleep duration/)
+  assert.match(await label('What you did').inputValue(), /sleep duration/)
   await snap('02a-experience')
-  await click('Add another project')
-  await label('Project 2').fill('I organized the school garden.')
+  await label('Project or position').fill('Sleep and memory')
+  await click('Add another entry')
+  await label('Project or position').fill('Garden project')
+  await controls(page).combo('Organization').fill('Westbrook High School')
+  await controls(page).combo('Your role').fill('Team lead')
+  await controls(page).combo('Start date').fill('2025')
+  await label('Ongoing').check()
+  await controls(page).combo('Skills used').fill('Planning')
+  await controls(page).combo('Skills used').press('Enter')
+  await label('What you did').fill('I organized the school garden.')
   await click('Back')
   await click('Continue')
-  assert.equal(await label('Project 2').inputValue(), 'I organized the school garden.')
+  await click(/^Edit entry 2/)
+  assert.equal(await label('Ongoing').isChecked(), true)
+  assert.equal(await label('What you did').inputValue(), 'I organized the school garden.')
   await click('Continue')
   await label('Space name').fill('Spring Research')
   await snap('02b-space')
   await click('Create Space')
-  await button('Shared directory').waitFor()
+  await button('Accelerate searches').waitFor()
   await snap('03-reach')
-  await click('Shared directory')
+  const tags = controls(page).combo('Batch keywords')
+  for (const [input, matcher] of [
+    ['machine learn', /Machine learning.*Topic/i],
+    ['Paul', /Paul.*Location/i],
+    ['cornell univ', /Cornell University.*Institution/i],
+    ['PyTorch', /PyTorch.*Skill/i],
+    ['research assist', /Research Assistant.*Role/i]
+  ]) {
+    await tags.fill(input)
+    await page.getByRole('option', { name: matcher }).first().waitFor()
+    if (input === 'machine learn') await snap('03a-topics')
+    await tags.press('Escape')
+  }
+  await click('Accelerate searches')
   await button(/Sign in with your browser/).waitFor()
   assert.equal(await button('Continue locally').count(), 0)
-  await click('Close dialog')
+  await snap('03b-catalog-login')
+  await click('Back to Reach')
   await click('Search directories')
   await button('Select 2 ready').waitFor()
   await snap('04-results')
@@ -464,6 +494,31 @@ try {
   assert.equal(routerDraft.subject, 'Vehicle traffic')
   assert.equal(JSON.parse(await readFile(fixture, 'utf8')).routerCalls, 1)
   assert.match(await controls(page).combo('AI provider').innerText(), /OpenRouter/)
+  await click('Change model')
+  await click(/^Paid/)
+  await label('Search OpenRouter models').fill('Prem')
+  const acceptRates = label('Allow paid requests at these rates using my OpenRouter credits.')
+  assert.equal(await button('Use paid model').isDisabled(), true)
+  await acceptRates.check()
+  await controls(page).choose('OpenRouter host', /^Example US/)
+  assert.equal(await acceptRates.isChecked(), false)
+  await acceptRates.check()
+  await snap('09c-paid')
+  await click('Use paid model')
+  await dialog().waitFor({ state: 'hidden' })
+  const paidRoute = (await api()).ai.selected.route
+  assert.deepEqual(paidRoute.pricing, { input: 2, output: 8 })
+  assert.equal(paidRoute.host, 'Example US')
+  assert.equal((await read()).routerCalls, 1)
+  await controls(page).choose('AI provider', /^Without AI/)
+  await wait(async () => !(await api()).ai.selected, 'manual after paid selection')
+  await controls(page).choose('AI provider', /^OpenRouter/)
+  await button('Use paid model').waitFor()
+  assert.equal(await button('Use paid model').isDisabled(), true)
+  await click(/^Free/)
+  await click('Use this model')
+  await dialog().waitFor({ state: 'hidden' })
+  assert.deepEqual((await api()).ai.selected, router)
   await click('OpenRouter options')
   await click('Remove')
   await click('Remove key')
@@ -518,7 +573,39 @@ try {
   assert.equal(reply.draft.projectId, sent[0].draft.projectId)
   await app.evaluate(() => globalThis.activateSyntheticMember())
   await click('Reach')
-  await click('Shared directory')
+  await click('Accelerate searches')
+  const catalog = async (input) =>
+    page.evaluate((action) => window.outreachmaxx.spaces.directory(action), input)
+  await button('Enable shared catalog').waitFor()
+  await assert.rejects(
+    catalog({ action: 'search', query: 'Memory', limit: 5 }),
+    /Enable the shared catalog/
+  )
+  await assert.rejects(catalog({ action: 'publish', people: [] }), /Enable the shared catalog/)
+  await assert.rejects(
+    catalog({ action: 'enable', accepted: true, revision: 'unknown', device: true }),
+    /current catalog terms/
+  )
+  assert.ok(await button('Enable shared catalog').isDisabled())
+  await label('I agree to the Terms of Service and have read the Privacy Policy.').check()
+  await snap('11a-catalog')
+  await click('Enable shared catalog')
+  await button('Verify this Mac').waitFor()
+  await assert.rejects(catalog({ action: 'publish', people: [] }), /Verify this Mac/)
+  await click('Verify this Mac')
+  await text('Signing key verified').waitFor()
+  assert.match((await catalog({ action: 'access' })).access.device, /^[A-F0-9]{12}$/)
+  await snap('11b-verified')
+  await click('Turn off catalog')
+  await button('Enable shared catalog').waitFor()
+  await assert.rejects(
+    catalog({ action: 'search', query: 'Memory', limit: 5 }),
+    /Enable the shared catalog/
+  )
+  await label('I agree to the Terms of Service and have read the Privacy Policy.').check()
+  await page.getByRole('checkbox', { name: /Verify this Mac for contributions/ }).check()
+  await click('Enable shared catalog')
+  await click('Search catalog')
   await click('Share profiles')
   await snap('12-share')
   await dialog()
@@ -611,6 +698,38 @@ try {
   await click(/Jordan Reed Your profile/)
   await text('Saved résumé').waitFor()
   await snap('16-saved-resume')
+  await click('Edit projects and experience')
+  await click(/^Edit entry 2/)
+  assert.equal(await controls(page).combo('Your role').inputValue(), 'Team lead')
+  assert.equal(await label('End date').isDisabled(), true)
+  await snap('16a-editor')
+  await click('Remove entry')
+  await click('Undo')
+  await label('Project or position').fill('Unsaved change')
+  await click('Cancel')
+  await click('Edit projects and experience')
+  await click(/^Edit entry 2/)
+  assert.equal(await label('Project or position').inputValue(), 'Garden project')
+  await label('Project or position').fill('Campus garden')
+  await click('Save changes')
+  await wait(
+    async () => (await current()).profile.experience?.[1]?.title === 'Campus garden',
+    'Saved structured experience'
+  )
+  await click('Add school')
+  await controls(page).combo('School or organization').fill('Paul Wharton')
+  const suggestion = (name) => page.getByRole('option', { name }).first()
+  await suggestion(/Wharton High School.*Tampa/).waitFor()
+  await snap('16b-school')
+  await suggestion(/Wharton High School.*Tampa/).click()
+  await controls(page).combo('Program or major').fill('Bioengin')
+  await suggestion(/Bioengineering and Biomedical Engineering/).click()
+  await controls(page).combo('Coursework').fill('01005')
+  await suggestion(/English Language and Composition/).click()
+  await controls(page).combo('Awards').fill('Dean')
+  await suggestion(/Dean’s List/).click()
+  await snap('16c-academics')
+  await click('Cancel')
   await click('Remove')
   await click('Remove résumé')
   await wait(async () => !(await current()).profile.resume, 'Remove résumé')
@@ -621,7 +740,7 @@ try {
     await label('Space name').fill('Fall Research')
     await controls(page).combo('Research topics').fill('Memory')
     await click('Create Space')
-    await click('Shared directory')
+    await click('Search shared catalog')
     await label('Search shared profiles').fill('memory')
     await dialog().getByRole('button', { name: 'Search', exact: true }).click()
     await click('Verify and add')
@@ -640,6 +759,47 @@ try {
       'Verified a second member’s profile from source, held for manual review and flagged prior contact.'
     )
   }
+  if (await dialog().count()) await click('Close dialog')
+  await click('Spring Research')
+  await click(/^View batch ·/)
+  const firstRow = label('Select Ari Widget')
+  await firstRow.check()
+  const beforePage = (await current()).spaces.find((s) => s.name === 'Spring Research')
+  await app.evaluate(() => {
+    globalThis.appendPage = true
+  })
+  const holdPage = async () =>
+    wait(() => app.evaluate(() => !!globalThis.releasePage), 'source pending')
+  const releasePage = async () =>
+    app.evaluate(() => {
+      globalThis.releasePage()
+      delete globalThis.releasePage
+    })
+  await click('Search deeper')
+  await holdPage()
+  assert.ok(await firstRow.isChecked())
+  await click('Stop search')
+  await releasePage()
+  assert.ok(await firstRow.isChecked())
+  await click('Resume search')
+  await holdPage()
+  await releasePage()
+  await label('Select Chen Example').waitFor()
+  assert.ok(await firstRow.isChecked())
+  await click('Search deeper')
+  await holdPage()
+  await releasePage()
+  await button('Stop search').waitFor({ state: 'hidden' })
+  await page.locator('[data-live-busy=false]').waitFor()
+  const afterPage = (await current()).spaces.find((s) => s.name === 'Spring Research')
+  assert.deepEqual(
+    afterPage.batches.map((b) => b.id),
+    beforePage.batches.map((b) => b.id)
+  )
+  assert.equal(afterPage.people.length, beforePage.people.length + 1)
+  assert.equal(afterPage.people.at(-1).batchId, beforePage.batches[0].id)
+  assert.ok(await firstRow.isChecked())
+  console.log('Verified in-place Search deeper, stop, resume and duplicate-only page.')
   assert.deepEqual(errors, [])
   console.log('PASS connected Spaces desktop journey. Only isolated fixture providers were used.')
 } catch (e) {

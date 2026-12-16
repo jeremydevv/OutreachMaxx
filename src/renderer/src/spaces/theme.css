@@ -46,11 +46,6 @@
     background: linear-gradient(145deg, #20314c, #19212efa 26%, #161e2be6);
     box-shadow: var(--rim);
   }
-  & .ox-setup-rail {
-    background:
-      radial-gradient(ellipse 98% 75% at 18% 80%, #254b72, transparent),
-      linear-gradient(150deg, #1b2637, #222947);
-  }
   & .ox-personalize {
     background: linear-gradient(135deg, #18263c, #1a2331 60%, #1c2c45);
   }

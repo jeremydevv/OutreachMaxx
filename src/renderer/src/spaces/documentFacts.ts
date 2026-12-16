@@ -10,7 +10,7 @@ import {
   type ImportField
 } from './education'
 import { keyOf } from './tokens'
-import { mergeProjects } from './experience'
+import { experiences, mergeProjects, tidyExperience } from './experience'
 import type { Profile } from './model'
 
 export interface Finding {
@@ -67,7 +67,7 @@ export const fieldLimits: Record<ImportField, number> = {
   awards: 160,
   skills: 320,
   interests: 320,
-  projects: 700
+  projects: 8000
 }
 export const isGrade = (field: ImportField): boolean => sensitive.includes(field)
 const isList = (field: ImportField): boolean => ['courses', 'skills', 'interests'].includes(field)
@@ -384,6 +384,10 @@ export function applyFindings(
       school.origins[f.field] = doc.kind
     } else {
       result[f.field] = f.next
+      if (f.field === 'projects') {
+        result.experience = experiences(result)
+        result.projects = tidyExperience(result).projects
+      }
       result.origins[f.field] = doc.kind
     }
   }

@@ -100,7 +100,7 @@ export function registerSpaces(window: BrowserWindow): void {
   register('read', readFile)
   register('provider', configureAI)
   register('providers', getProviders)
-  register('free-routes', () => fetchRoutes())
+  register('router-routes', () => fetchRoutes())
   register('cancel-router', cancelRouter)
   register('pause-model', pauseModel)
   register('unload-model', unloadModel)

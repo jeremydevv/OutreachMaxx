@@ -99,7 +99,7 @@ export function AccountSignIn({ children, mode = 'startup' }: AccountProps): Rea
           {waiting
             ? 'Finish in your browser'
             : directory
-              ? 'Sign in to use the directory'
+              ? 'Sign in to use the shared catalog'
               : mode === 'startup'
                 ? 'Welcome to OutreachMaxx'
                 : 'Your OutreachMaxx account'}

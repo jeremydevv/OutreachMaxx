@@ -10,6 +10,7 @@ export interface Suggestion {
   icon?: GlyphName
   note?: string
   aliases?: string
+  rank?: number
   matched?: boolean
   preferred?: boolean
   kind?: string
@@ -91,26 +92,35 @@ function TermEditor(
   const maxTerm = single ? limit : props.perItem || limit
   const known = values.map(keyOf)
   const entries = useDirectory(props.directory, query, editing)
+  const universities = useDirectory(
+    props.directory === 'school' ? 'institution' : undefined,
+    query,
+    editing
+  )
   const choices = [
     ...suggestions.map<Suggestion>((s) => (typeof s === 'string' ? { value: s } : s)),
-    ...entries
+    ...entries,
+    ...universities
   ]
   const key = keyOf(query)
   const seen = new Set<string>()
+  function rank(s: Suggestion): number {
+    const value = keyOf(s.value)
+    if (!key || value === key) return 0
+    return s.rank ?? (value.startsWith(key) ? 2 : 3)
+  }
   const matches = choices
     .filter((s) => {
       const value = keyOf(s.value)
       if (!value || (!s.kind && known.includes(value))) return false
       if (!s.matched && !value.includes(key) && !s.aliases?.includes(key.replaceAll(' ', '')))
         return false
-      const id = (s.kind ?? '') + ':' + value
+      const id = (s.kind ?? '') + ':' + value + (props.directory === 'school' ? ':' + s.note : '')
       if (seen.has(id)) return false
       seen.add(id)
       return true
     })
-    .sort(
-      (a, b) => Number(!keyOf(a.value).startsWith(key)) - Number(!keyOf(b.value).startsWith(key))
-    )
+    .sort((a, b) => rank(a) - rank(b))
     .slice(0, 6)
   const duplicate = !!key && known.includes(key)
   if (!single && key && !duplicate && !matches.some((m) => keyOf(m.value) === key)) {
@@ -155,6 +165,10 @@ function TermEditor(
   }
   function add(text: string): string[] | undefined {
     if (single) {
+      if (text.length > limit) {
+        setNotice('Use up to ' + limit + ' characters.')
+        return
+      }
       update(text)
       return []
     }
@@ -391,7 +405,7 @@ function TermEditor(
         {duplicate && <div className="ox-choice-group">Already added</div>}
         {matches.map((item, i) => (
           <div
-            key={(item.kind ?? '') + item.value}
+            key={(item.kind ?? '') + item.value + (item.note || '')}
             role="option"
             id={id + '-' + i}
             aria-selected={active === i}

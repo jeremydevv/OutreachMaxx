@@ -19,6 +19,7 @@ const {
   requestFields,
   evidenceRows,
   researchQuery,
+  continueResearch,
   matchResearch,
   contactFingerprint,
   onlyNewContacts
@@ -44,6 +45,41 @@ const filters = {
   allTerms: true
 }
 const query = researchQuery(space, filters)
+test('Research batch topics and universities replace conflicting saved defaults, explicit constraints still apply', () => {
+  const saved = {
+    ...space,
+    goal: 'Research',
+    topics: 'test',
+    location: 'Tampa (FL), New York City (NY)'
+  }
+  const batch = {
+    ...filters,
+    organization: 'Cornell University',
+    keywords: 'Computer Science, Machine Learning, Embedded Systems',
+    allTerms: false
+  }
+  const scoped = researchQuery(saved, batch)
+  assert.equal(scoped.topics, batch.keywords)
+  assert.equal(scoped.locations, '')
+  assert.equal(scoped.keywords, '')
+  assert.equal(scoped.institution, batch.organization)
+  const strict = researchQuery(saved, { ...batch, region: 'New York', allTerms: true })
+  assert.equal(strict.locations, 'New York')
+  assert.equal(strict.keywords, batch.keywords)
+  assert.equal(strict.all, true)
+  assert.equal(researchQuery(saved, { ...batch, keywords: '', organization: '' }).topics, 'test')
+  assert.equal(researchQuery({ ...saved, goal: 'Job' }, batch).locations, saved.location)
+})
+test('Continuing preserves earlier evidence and deduplicates overlapping pages', () => {
+  const previous = { checked: 9, found: 4, papers: [{ url: 'a' }], openings: [{ url: 'b' }] }
+  const next = { checked: 5, found: 1, papers: [{ url: 'a' }, { url: 'd' }] }
+  assert.deepEqual(continueResearch(previous, next), {
+    ...next,
+    checked: 14,
+    found: 5,
+    openings: previous.openings
+  })
+})
 const example = {
   name: 'Tess Example',
   institution: 'Example University',

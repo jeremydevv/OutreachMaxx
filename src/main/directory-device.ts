@@ -2,13 +2,15 @@ import { app } from 'electron'
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 
+export const supportsDirectoryKey = (): boolean => process.platform === 'darwin'
+
 // The renderer cannot request a signature or choose the origin, key, or token.
 // No software fallback. Browsing and withdrawal don't require the signing key.
 export async function directoryDevice(
   origin: string,
   proof?: { nonce: string; checksum: string }
 ): Promise<string> {
-  if (process.platform !== 'darwin')
+  if (!supportsDirectoryKey())
     throw Error(
       'Sharing requires a hardware-backed signing key. You can still search and withdraw profiles.'
     )

@@ -1,6 +1,6 @@
 import { AccountMenu } from '../onboarding/AccountMenu'
 import { ModelLibrary } from './LocalModels'
-import { SharedDirectory } from './Sources'
+import { CatalogSettings } from './CatalogSettings'
 import { AIConnection, MailConnector } from './LiveConnections'
 import { errorText, accountChange } from './connected'
 import { Choice } from './Controls'
@@ -64,9 +64,8 @@ function Toggle({
 }
 
 export function Settings(): React.JSX.Element {
-  const { data, update, notify, live } = useWorkspace()
+  const { data, update, notify, live, go, route } = useWorkspace()
   const prefs = data.prefs
-  const [directory, manage] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [disconnect, setDisconnect] = useState<AccountId>()
   function accountUse(provider: AccountId): { drafts: number; threads: number; pinned: number } {
@@ -98,6 +97,7 @@ export function Settings(): React.JSX.Element {
       return
     }
   }
+  if (live && route.catalog) return <CatalogSettings />
   return (
     <main className="ox-page ox-preferences">
       <div className="ox-page-title">
@@ -313,20 +313,25 @@ export function Settings(): React.JSX.Element {
       {live && (
         <div className="ox-setting-section">
           <div>
-            <h2>Shared directory</h2>
+            <h2>Shared catalog</h2>
             <p>Faculty profiles</p>
           </div>
           <div className="ox-option-list">
             <div className="ox-inline">
-              <span className="ox-live-help">Manage public profiles you’ve chosen to share.</span>
-              <Action size="small" className="push" onClick={() => manage(true)}>
-                Manage contributions
+              <span className="ox-live-help">
+                Search reviewed profiles and manage contributions.
+              </span>
+              <Action
+                size="small"
+                className="push"
+                onClick={() => go({ page: 'Settings', catalog: 'settings' })}
+              >
+                Catalog settings
               </Action>
             </div>
           </div>
         </div>
       )}
-      {live && directory && <SharedDirectory manage close={() => manage(false)} />}
       {connecting && live && <MailConnector live={live} close={() => setConnecting(false)} />}
       {disconnect && affected && (
         <Modal

@@ -151,16 +151,25 @@ type View = (typeof views)[number]
 
 export function SharedDirectory({
   close,
-  manage = false
+  manage = false,
+  disabled = false,
+  signing = false
 }: {
   close: () => void
   manage?: boolean
+  disabled?: boolean
+  signing?: boolean
 }): React.JSX.Element {
   const { space } = useWorkspace()
   const add = usePublicContact()
   const [page, view] = useState<View>(manage ? 'My contributions' : 'Find people')
   const [selected, pick] = useState<string[]>([])
-  const [term, type] = useState('')
+  const [term, type] = useState(() =>
+    (space.pending?.filters.organization || space.pending?.filters.keywords || space.topics)
+      .split(',')[0]
+      .trim()
+      .slice(0, 100)
+  )
   const [items, list] = useState<DirectoryItem[]>([])
   const [busy, working] = useState('')
   const [message, note] = useState('')
@@ -250,22 +259,27 @@ export function SharedDirectory({
   }
   const mine = page === 'My contributions'
   return (
-    <Modal title="Shared directory" onClose={close} locked={!!busy} className="ox-directory">
+    <Modal title="Shared catalog" onClose={close} locked={!!busy} className="ox-directory">
       <AccountSignIn mode="directory">
         {(email) => (
           <div className="ox-live-form">
             <div className="ox-directory-tabs" role="group" aria-label="Directory">
-              {views.map((label) => (
-                <button
-                  type="button"
-                  key={label}
-                  aria-pressed={label === page}
-                  disabled={!!busy}
-                  onClick={() => change(label)}
-                >
-                  {label}
-                </button>
-              ))}
+              {views
+                .filter(
+                  (v) =>
+                    v === 'My contributions' || (!disabled && (v !== 'Share profiles' || signing))
+                )
+                .map((label) => (
+                  <button
+                    type="button"
+                    key={label}
+                    aria-pressed={label === page}
+                    disabled={!!busy}
+                    onClick={() => change(label)}
+                  >
+                    {label}
+                  </button>
+                ))}
             </div>
             {page === 'Find people' && (
               <>

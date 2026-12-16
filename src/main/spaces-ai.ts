@@ -7,7 +7,7 @@ import { trackAi } from './ai-activity'
 import { verifyProviderKey } from './provider-keys'
 import { listProviderModels, runProviderPrompt } from './provider-client'
 import { appleDraft, appleStatus, requireApple } from './apple-ai'
-import { checkRoute, routerDraft } from './openrouter'
+import { checkRoute, routerDraft, samePrice } from './openrouter'
 import { authorizeRouter } from './openrouter-auth'
 import { runDraft, emailSchema, type DraftParts } from './draft-contract'
 import { text } from './outreach-domain'
@@ -144,14 +144,15 @@ async function saveConnection(change: ProviderChange, signal: AbortSignal): Prom
           text(change.model, 'model', 140),
           text(change.endpoint, 'provider', 140),
           signal,
-          true
+          true,
+          change.approvedPrice
         )
       : undefined
   if (
     route &&
     change.action === 'connect' &&
     change.provider === 'openrouter' &&
-    change.host !== undefined &&
+    (change.host !== undefined || !!route.pricing) &&
     change.host !== route.host
   )
     throw Error('The model host changed. Review it again before connecting.')
@@ -216,6 +217,7 @@ export async function generateDraft(request: DraftRequest): Promise<DraftParts> 
       request.selection?.provider !== provider ||
       request.selection.model !== model ||
       request.selection.route?.endpoint !== route?.endpoint ||
+      !samePrice(request.selection.route?.pricing, route?.pricing) ||
       request.selection.route?.host !== route?.host
     )
       throw Error('Your drafting provider changed. Review the connection and try again.')

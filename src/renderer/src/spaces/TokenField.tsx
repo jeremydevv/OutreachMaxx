@@ -14,6 +14,7 @@ export interface Suggestion {
   matched?: boolean
   preferred?: boolean
   kind?: string
+  directory?: Directory
 }
 type Suggestions = readonly (string | Suggestion)[]
 type Common = {
@@ -41,7 +42,7 @@ interface TokenProps extends Common {
 
 type PlainProps = Common & {
   value: string
-  onChange: (v: string) => void
+  onChange: (v: string, suggestion?: Suggestion) => void
   required?: boolean
 }
 // Committing a multi-line chip on blur can recenter a dialog between pointerdown
@@ -153,23 +154,23 @@ function TermEditor(
     if (active >= 0)
       document.getElementById(id + '-' + active)?.scrollIntoView({ block: 'nearest' })
   }, [open, active, id, query])
-  function update(next: string): void {
+  function update(next: string, suggestion?: Suggestion): void {
     setCursor(-1)
     setArmed(false)
     setNotice('')
-    if (single) props.onChange(next)
+    if (single) props.onChange(next, suggestion)
     else {
       setBuffer(next)
       props.onQuery?.(next)
     }
   }
-  function add(text: string): string[] | undefined {
+  function add(text: string, suggestion?: Suggestion): string[] | undefined {
     if (single) {
       if (text.length > limit) {
         setNotice('Use up to ' + limit + ' characters.')
         return
       }
-      update(text)
+      update(text, suggestion)
       return []
     }
     const incoming = terms(text)
@@ -198,7 +199,7 @@ function TermEditor(
     if (!single && item.kind && item.kind !== 'free' && props.onSelect) {
       update('')
       props.onSelect(item)
-    } else add(item.value)
+    } else add(item.value, item)
     setEditing(false)
     input.current?.focus({ preventScroll: true })
   }

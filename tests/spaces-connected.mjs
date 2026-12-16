@@ -746,6 +746,7 @@ try {
   await suggestion(/Wharton High School.*Tampa/).waitFor()
   await snap('16b-school')
   await suggestion(/Wharton High School.*Tampa/).click()
+  assert.match(await controls(page).combo('Your level').innerText(), /High school/)
   await controls(page).combo('Program or major').fill('Bioengin')
   await suggestion(/Bioengineering and Biomedical Engineering/).click()
   await controls(page).combo('Coursework').fill('01005')

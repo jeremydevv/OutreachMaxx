@@ -108,6 +108,7 @@ function search(table: Table, raw: string, kind: Directory): Suggestion[] {
       value: row.value,
       note: row.note,
       icon: icons[kind],
+      directory: kind,
       aliases: row.aliases,
       matched: true,
       rank: score

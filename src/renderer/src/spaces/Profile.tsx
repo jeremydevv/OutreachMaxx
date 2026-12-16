@@ -61,9 +61,10 @@ function SchoolFields({
   inline,
   simple
 }: SchoolEditorProps): React.JSX.Element {
-  function set(field: AcademicField, text: string): void {
+  function set(field: AcademicField, text: string, highSchool = false): void {
     const next = { ...value, [field]: text, origins: { ...value.origins } }
     delete next.origins[field]
+    if (field === 'school' && highSchool && !value.level) next.level = 'High school'
     onChange(next)
   }
   function field(
@@ -117,7 +118,7 @@ function SchoolFields({
             value={value[key] || ''}
             directory={key === 'school' ? 'school' : key === 'program' ? 'program' : undefined}
             suggestions={suggestions}
-            onChange={(v) => set(key, v)}
+            onChange={(v, option) => set(key, v, option?.directory === 'school')}
           />
         </div>
       )
@@ -834,7 +835,7 @@ export function Profile(): React.JSX.Element {
       )}
       {record !== undefined && (
         <SchoolEditor
-          initial={schools[record] || { school: '', level: 'Undergraduate' }}
+          initial={schools[record] || { school: '', level: '' }}
           otherNames={schools.filter((_, i) => i !== record).map((s) => s.school)}
           adding={!schools[record]?.school}
           save={saveSchool}

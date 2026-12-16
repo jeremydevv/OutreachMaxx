@@ -1,0 +1,923 @@
+.spaces-app {
+  & .ox-mail {
+    display: grid;
+    --list-width: clamp(304px, 20vw, 374px);
+    --drawer-width: clamp(330px, 21vw, 400px);
+    grid-template-columns: var(--list-width) minmax(0, 1fr) var(--drawer-width);
+    overflow: hidden;
+    height: 100%;
+    min-height: 0;
+    --pad: clamp(24px, 2.3vw, 46px);
+  }
+  & .ox-mail[data-drawer='false'] {
+    grid-template-columns: var(--list-width) minmax(0, 1fr) 0px;
+  }
+  & .ox-mail > .ox-empty {
+    grid-column: 2/-1;
+  }
+  & .ox-mailbox {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border-right: 1px solid var(--line);
+  }
+  & .ox-pane-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 80px;
+    flex: none;
+  }
+  & .ox-pane-title :is(h1, h2) {
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+  & .ox-pane-title small {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+  & .ox-mailbox .ox-pane-title {
+    padding: 0 22px;
+  }
+  & .ox-mailbox > .ox-search-input {
+    margin: 0 20px 16px;
+  }
+  & .ox-mailbox > .ox-search-input input:not([type='checkbox']) {
+    height: 38px;
+    font-size: 14px;
+    border-color: #c5d0df;
+  }
+  & .ox-mailbox .ox-applied {
+    margin: 0 20px 14px;
+  }
+  & .ox-mailbox .ox-control.active {
+    background: var(--selected);
+    color: var(--accent);
+  }
+  & .ox-schedule {
+    width: 250px;
+  }
+  & .ox-schedule .ox-menu-item[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--selected);
+  }
+  & .ox-schedule .ox-menu-item small {
+    font-size: 13px;
+  }
+  & .ox-schedule .ox-caption,
+  & .ox-mail-filter .ox-caption {
+    padding: 9px 12px;
+  }
+  & .ox-mail-filter button[aria-pressed='true'] {
+    color: var(--accent);
+    justify-content: space-between;
+  }
+  & .ox-message-list {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 1px 12px;
+  }
+  & .ox-mail-bulk {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 19px 6px 22px;
+  }
+  & .ox-mail-bulk label {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  & .ox-mail-item {
+    display: flex;
+    position: relative;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 3px 9px;
+    border-radius: 15px;
+    padding: 0 13px;
+  }
+  & .ox-mail-item > input {
+    margin-top: 22px;
+  }
+  & .ox-mail-item > .ox-unread {
+    margin-top: 26px;
+  }
+  & .ox-mail-item > button {
+    flex: 1;
+    min-width: 0;
+    padding: 18px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    text-align: left;
+  }
+  & .ox-mail-item > button:focus-visible {
+    outline-offset: -1px;
+  }
+  & .ox-mail-item > button > span {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+  }
+  & .ox-mail-item > button > span.ox-list-tags {
+    justify-content: flex-start;
+    gap: 6px;
+    margin-top: 3px;
+  }
+  & .ox-mail-item :is(strong, small),
+  & .ox-list-tags .ox-badge {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .ox-list-tags .ox-badge {
+    font-size: 12px;
+    line-height: 18px;
+    padding: 2px 6px;
+  }
+  & .ox-mail-item > button > small {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  & .ox-mail-item.is-open {
+    background: var(--selected);
+    box-shadow: inset 0 0 0 1px #477eff0d;
+  }
+  & .ox-mail-item.is-open strong {
+    color: var(--accent);
+  }
+  & .ox-mail-item.is-open .ox-list-tags [data-tone='blue'] {
+    background: light-dark(#d7e6ff, #213759);
+  }
+  & .ox-reader {
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    overflow: auto;
+  }
+  & .ox-reveal-details {
+    display: inline-grid;
+    position: absolute;
+    top: 24px;
+    right: 20px;
+    background: var(--soft);
+  }
+  & .ox-reader:has(.ox-reveal-details) .ox-pane-title {
+    padding-right: 44px;
+  }
+  & .ox-drawer-clip {
+    overflow: clip;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+  }
+  & .ox-mail-details {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+    width: calc(var(--drawer-width) - 12px);
+    margin: 0 12px 12px 0;
+    border-radius: 24px;
+    background: linear-gradient(150deg, #e8f1ffe6 0, #f6f9fdee 170px, #f8fafcee);
+    border: 1px solid light-dark(#e4ebf6, #293344);
+    box-shadow: inset 0 1px 0 white;
+    --details-pad: clamp(18px, 1.4vw, 26px);
+  }
+  & .ox-mail-details[inert] {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  & .ox-drawer-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px calc(var(--details-pad) - 7px) 8px var(--details-pad);
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--tint);
+  }
+  & .ox-drawer-scroll {
+    padding: 7px var(--details-pad) 24px;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  & .ox-mail-details .ox-details .ox-inline {
+    min-height: 30px;
+  }
+  & .ox-conversation,
+  & .ox-editor {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 0 var(--pad);
+    min-height: 505px;
+  }
+  & .ox-conversation > .ox-pane-title {
+    border-bottom: 1px solid var(--line);
+    justify-content: space-between;
+    padding: 16px 0;
+  }
+  & .ox-editor .ox-envelope {
+    padding-top: 15px;
+  }
+  & .ox-draft-saved {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--tint);
+  }
+  & .ox-envelope .ox-address {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+  }
+  & .ox-envelope > div:first-child {
+    flex-wrap: nowrap;
+  }
+  & .ox-envelope > div:first-child strong {
+    max-width: 38%;
+  }
+  & .ox-thread {
+    overflow: auto;
+    flex: 1;
+    margin-inline: calc(-1 * var(--pad));
+    padding: 0 var(--pad);
+  }
+  & .ox-message {
+    padding: 28px 0;
+  }
+  & .ox-message + .ox-message {
+    border-top: 1px solid var(--line);
+  }
+  & .ox-message-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  & .ox-message-heading > div {
+    min-width: 0;
+  }
+  & .ox-message-heading strong,
+  & .ox-envelope > div > strong {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .ox-message-heading time {
+    flex: none;
+  }
+  & .ox-message-heading small {
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+  }
+  & .ox-message-heading time {
+    margin-left: auto;
+  }
+  & .ox-message-heading small span {
+    margin: 0 2px;
+  }
+  & .ox-message > p,
+  & .ox-exact p,
+  & .ox-quoted p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.65;
+    margin-top: 22px;
+    max-width: 78ch;
+  }
+  & .ox-envelope > * {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+  & .ox-envelope > * > span:first-child {
+    width: 64px;
+    color: var(--tint);
+    font-size: 14px;
+  }
+  & .ox-envelope .ox-address {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  & .ox-envelope :is(.ox-choice, input:not([type='checkbox'])) {
+    width: auto;
+    flex: 1;
+    border: none;
+    padding: 8px 0;
+    font-size: 15px;
+    min-width: 0;
+  }
+  & .ox-envelope .ox-choice {
+    cursor: pointer;
+  }
+  & .ox-envelope input:not([type='checkbox']) {
+    font-weight: 500;
+  }
+  & .ox-envelope :is(.ox-choice, input:not([type='checkbox'])):focus {
+    box-shadow: none;
+  }
+  & .ox-envelope label:focus-within {
+    box-shadow: 0 1px var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  & .ox-quoted {
+    margin-top: 14px;
+  }
+  & .ox-quoted .ox-fold-content {
+    max-height: 21vh;
+    overflow: auto;
+  }
+  & .ox-quoted p {
+    font-size: 14px;
+    margin-top: 0;
+  }
+  & .ox-envelope .ox-choice {
+    background: transparent;
+    box-shadow: none;
+    padding-right: 5px;
+  }
+  & .ox-editor textarea.ox-body {
+    flex: 1;
+    min-height: 120px;
+    padding: 24px 0 12px;
+    resize: none;
+    font-size: 16px;
+    line-height: 1.65;
+    letter-spacing: 0;
+    border: 0;
+    color: var(--ink);
+  }
+  & .ox-editor textarea.ox-body:focus {
+    box-shadow: none;
+  }
+  & .ox-editor textarea.ox-body:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+  & .ox-compose-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 0 24px;
+    flex: none;
+    border-top: 1px solid var(--line);
+  }
+  & .ox-attachment {
+    width: fit-content;
+    border-radius: 13px;
+    margin: 15px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+  & .ox-attachment .ox-control {
+    height: 20px;
+    width: 20px;
+  }
+  & .ox-mail-warning {
+    color: var(--om-warning);
+    font-size: 14px;
+    padding-bottom: 12px;
+  }
+  & .ox-follow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  & .ox-confirm-mail {
+    width: 1060px;
+  }
+  & .ox-confirm-mail.single {
+    width: 700px;
+  }
+  & .ox-confirm-columns {
+    display: grid;
+    grid-template-columns: 283px minmax(0, 1fr);
+    border-block: 1px solid var(--line);
+    padding-block: 10px;
+  }
+  & .single .ox-confirm-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .ox-confirm-list {
+    overflow-y: auto;
+    max-height: min(58vh, 100dvh - 280px);
+    border-radius: 16px;
+    background: linear-gradient(
+      146deg,
+      light-dark(#f1f6fe, #1c283b),
+      light-dark(#f7f9fce6, #1b2534ed)
+    );
+    margin-left: -8px;
+    padding: 0 7px 8px;
+    scroll-padding-top: 52px;
+    box-shadow: inset 0 0 0 1px #16336409;
+  }
+  & .ox-confirm-list .ox-inline {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: light-dark(#f2f6fddb, #1b2534ed);
+    backdrop-filter: var(--blur);
+    padding: 11px 10px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  & .ox-confirm-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px;
+    border-radius: 12px;
+  }
+  & .ox-confirm-person button {
+    min-width: 0;
+    padding: 11px 0;
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  & .ox-confirm-person.current {
+    color: var(--accent);
+    background: var(--card);
+    box-shadow: var(--edge);
+  }
+  & .ox-confirm-person button > span:first-child {
+    min-width: 0;
+  }
+  & .ox-confirm-person button :is(strong, small) {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .ox-confirm-person button small {
+    font-size: 13px;
+    margin-top: 3px;
+    font-weight: 400;
+  }
+  & .ox-confirm-person[data-excluded='true'] button {
+    color: var(--tint);
+  }
+  & .ox-confirm-person[data-excluded='true'] strong {
+    text-decoration: line-through;
+  }
+  & .ox-review-meta,
+  & .ox-review-meta > span,
+  & .ox-exclude-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  & .ox-review-meta {
+    gap: 22px;
+    margin: -12px 0 16px;
+  }
+  & .ox-review-meta svg {
+    color: var(--tint);
+  }
+  & .ox-exclude-note {
+    padding: 11px 13px;
+    margin-bottom: 16px;
+    border-radius: 12px;
+    background: var(--soft);
+  }
+  & .ox-exclude-note button {
+    margin-left: auto;
+  }
+  & .ox-confirm-footer strong {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  & .ox-confirm-footer .ox-action {
+    flex-shrink: 0;
+  }
+  & .ox-confirm-person > input {
+    flex-shrink: 0;
+  }
+  & .ox-exact {
+    padding: 16px 0 14px 30px;
+    max-height: min(58vh, 100dvh - 280px);
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+  & .single .ox-exact {
+    padding-left: 0;
+  }
+  & .ox-exact .ox-inline strong {
+    font-size: 18px;
+  }
+  & .ox-exact dl {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 6px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  & .ox-exact dd {
+    margin: 0;
+  }
+  & .ox-confirm-footer {
+    padding-top: 22px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  & .ox-confirm-footer > div {
+    margin-right: auto;
+    font-size: 14px;
+  }
+  & .ox-confirm-footer small {
+    margin-top: 3px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .spaces-app .ox-mail-item:not(.is-open):hover,
+  .spaces-app .ox-confirm-person:not(.current):hover {
+    background: var(--hover);
+  }
+  .spaces-app .ox-follow:hover {
+    color: var(--accent);
+  }
+}
+@media (max-width: 1510px) {
+  .spaces-app .ox-mail {
+    --list-width: 282px;
+    --drawer-width: 315px;
+    --pad: 26px;
+  }
+  .spaces-app .ox-mail-item {
+    padding-inline: 16px;
+  }
+  .spaces-app .ox-mail-bulk {
+    padding-inline: 16px;
+  }
+  .spaces-app .ox-compose-bar {
+    gap: 6px;
+  }
+  .spaces-app .ox-compose-bar .ox-action {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1340px) {
+  .spaces-app .ox-mail {
+    --list-width: clamp(252px, 26vw, 302px);
+  }
+  .spaces-app .ox-mail-details {
+    display: none;
+  }
+  .spaces-app .ox-editor .ox-draft-saved {
+    font-size: 12px;
+  }
+}
+@media (max-height: 820px) {
+  .spaces-app .ox-pane-title {
+    min-height: 64px;
+  }
+  .spaces-app .ox-reveal-details {
+    top: 16px;
+  }
+  .spaces-app .ox-compose-bar {
+    padding-block: 14px;
+  }
+  .spaces-app .ox-envelope > * {
+    min-height: 46px;
+  }
+  .spaces-app .ox-message {
+    padding-block: 22px;
+  }
+  .spaces-app .ox-mail-details .ox-details section {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+}
+.spaces-app {
+  & .ox-simulate-trigger {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    min-height: 36px;
+  }
+  & .ox-simulate .ox-caption {
+    padding: 8px 12px;
+  }
+  & .ox-conversation h2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .spaces-app .ox-simulate-trigger:hover {
+    color: var(--accent);
+  }
+}
+@media (max-width: 1560px) {
+  .spaces-app .ox-simulate-trigger span {
+    display: none;
+  }
+}
+
+.spaces-app .ox-mailbox .ox-applied button {
+  max-width: 100%;
+}
+.spaces-app .ox-mailbox .ox-applied button span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spaces-app .ox-list-tags .ox-badge {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+  padding-inline: 8px;
+}
+.spaces-app .ox-list-tags .ox-badge i {
+  flex-shrink: 0;
+}
+.spaces-app .ox-list-tags .ox-reply-due {
+  font-size: 12px;
+  line-height: 22px;
+}
+.spaces-app {
+  & .ox-attach-sheet .ox-choose-file {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 17px;
+    border: 1px dashed var(--input-line);
+    border-radius: 16px;
+    background: var(--soft);
+    width: 100%;
+    color: var(--accent);
+  }
+  & .ox-choose-file > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .ox-choose-file > span small {
+    margin-top: 3px;
+    font-size: 14px;
+  }
+  & .ox-choose-file > svg:last-child {
+    margin-left: auto;
+  }
+  & .ox-attach-sheet .ox-link,
+  & .ox-attach-sheet p {
+    margin-top: 12px;
+  }
+  & .ox-attach-scope {
+    display: grid;
+    gap: 11px;
+    font-size: 15px;
+    margin-block: 22px;
+    overflow-wrap: anywhere;
+  }
+  & .ox-attach-scope label {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  & .ox-attachment {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  & .ox-editor .ox-attachment > span {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    min-width: 0;
+  }
+  & .ox-attach-sheet .ox-choose-file:hover {
+    background: var(--selected);
+    border-color: var(--accent);
+  }
+}
+
+.spaces-app {
+  & .ox-attach-sheet {
+    width: 520px;
+  }
+  & .ox-saved-file {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 17px;
+    margin-bottom: 10px;
+    border-radius: 16px;
+    box-shadow: var(--edge);
+    color: var(--accent);
+  }
+  & .ox-saved-file span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .ox-saved-file small {
+    margin-top: 3px;
+  }
+  & .ox-saved-file[aria-pressed='true'] {
+    background: var(--selected);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  & .ox-saved-file > svg:last-child {
+    margin-left: auto;
+  }
+  & .ox-file-preview {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: var(--soft);
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin: 12px 0;
+    overflow-wrap: anywhere;
+  }
+  & .ox-file-preview small {
+    margin-top: 4px;
+  }
+  & .ox-file-preview > img,
+  & .ox-paper,
+  & .ox-file-placeholder {
+    width: 114px;
+    height: 146px;
+    object-fit: contain;
+    flex: none;
+    background: #fff;
+    border-radius: 5px;
+    box-shadow:
+      0 1px 3px #23335016,
+      0 6px 16px #23335013;
+    overflow: hidden;
+  }
+  & .ox-paper {
+    padding: 12px;
+    color: #22324a;
+    white-space: pre-wrap;
+    font-size: 5px;
+    line-height: 1.5;
+  }
+  & .ox-paper strong {
+    font-size: 7px;
+    display: block;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #d5e0f2;
+    margin-bottom: 6px;
+  }
+  & .ox-file-placeholder {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 6px;
+    color: #264d8e;
+  }
+}
+
+.spaces-app {
+  & .ox-reader:has(.ox-reveal-details) .ox-envelope > div:first-child {
+    padding-right: 42px;
+  }
+  & .ox-editor textarea.ox-body,
+  & .ox-envelope input:not([type='checkbox']) {
+    background: transparent;
+  }
+  & .ox-sealed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    justify-content: center;
+    min-height: 410px;
+    height: 100%;
+    gap: 10px;
+    padding: var(--pad);
+    overflow-wrap: anywhere;
+  }
+  & .ox-sealed h2 {
+    font-size: 30px;
+    letter-spacing: -0.04em;
+  }
+  & .ox-sealed small {
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 550;
+  }
+  & .ox-sealed p {
+    max-width: 38ch;
+    text-wrap: balance;
+  }
+  & .ox-sealed .ox-action {
+    margin-top: 14px;
+    min-width: 168px;
+  }
+  & .ox-gift {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 126px;
+    height: 126px;
+    box-shadow: var(--rim), var(--lift);
+    border-radius: 39px;
+    color: var(--accent);
+    background: linear-gradient(145deg, var(--selected), var(--soft));
+    margin-bottom: 22px;
+  }
+  & .ox-decision-banner {
+    margin-top: 18px;
+    padding: 12px 16px;
+    font-weight: 550;
+    color: var(--accent);
+    border-radius: 14px;
+    background: var(--selected);
+  }
+  & .ox-thread:focus {
+    outline: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spaces-app:not([data-input='keyboard']) {
+    & .ox-sealed[data-reveal='true'] .ox-gift {
+      animation: ox-unwrap 320ms ease-in-out both;
+    }
+    & .ox-thread[data-reveal='true'] {
+      animation: ox-open-mail 220ms var(--ease-out) both;
+    }
+    & .ox-important:not([hidden]) {
+      animation: ox-open-mail 190ms var(--ease-out) both;
+    }
+  }
+}
+@keyframes ox-unwrap {
+  0% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(0.95) rotate(-6deg);
+  }
+  57% {
+    transform: rotate(5deg);
+  }
+  80% {
+    transform: translateY(-6px) scale(1.06);
+  }
+  100% {
+    transform: translateY(-14px) scale(1.1);
+    opacity: 0;
+  }
+}
+@keyframes ox-open-mail {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

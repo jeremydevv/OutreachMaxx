@@ -1,0 +1,580 @@
+@media (hover: hover) and (pointer: fine) {
+  .button.primary:hover {
+    background-color: var(--hover);
+  }
+  .button.secondary:hover,
+  .header-actions .button:hover,
+  .icon-button:hover,
+  .button.quiet:hover,
+  .segments a:not([aria-current]):hover,
+  .connection-row:hover,
+  .auth-card .google-button:hover {
+    background-color: #f1f6ff;
+    color: var(--accent);
+  }
+  .auth-card .google-button:hover {
+    color: #1f1f1f;
+  }
+  .main-nav a:hover,
+  .site-footer a:not(.brand):hover,
+  .auth-foot a:hover,
+  .policy-nav a:hover {
+    color: var(--accent);
+  }
+  p a:hover,
+  .inline-link:hover {
+    color: var(--hover);
+    text-decoration: underline;
+    text-underline-offset: 0.21em;
+  }
+}
+@media (max-width: 1160px) {
+  .introduction {
+    gap: 5vw;
+  }
+  .introduction .actions {
+    gap: 20px;
+  }
+  .introduction .button {
+    padding-inline: 19px;
+    min-height: 46px;
+  }
+  .policy {
+    gap: 44px;
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  .header-inner {
+    gap: 24px;
+  }
+  .main-nav {
+    gap: 20px;
+    font-size: 0.9rem;
+  }
+  .introduction {
+    gap: 26px;
+    grid-template-columns: 1fr 1.05fr;
+  }
+  .introduction h1 {
+    font-size: 5.75vw;
+    letter-spacing: -0.032em;
+  }
+  .introduction p {
+    font-size: 1.05rem;
+  }
+  .introduction .actions {
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .introduction .actions a {
+    font-size: 0.92rem;
+  }
+  .introduction .button {
+    padding-inline: 15px;
+  }
+  .workflow article p,
+  .workflow-intro p {
+    font-size: 0.99rem;
+  }
+  .footer-top {
+    grid-template-columns: 1.6fr repeat(3, 1fr);
+    gap: 20px;
+  }
+  .footer-top .brand {
+    font-size: 1.11rem;
+  }
+}
+@media (max-width: 800px) {
+  .header-inner,
+  .auth-bar {
+    height: 66px;
+  }
+  .header-actions {
+    order: 2;
+    gap: 10px;
+  }
+  .menu-toggle {
+    display: inline-flex;
+  }
+  .main-nav {
+    display: none;
+  }
+  .main-nav.expanded {
+    display: grid;
+    position: absolute;
+    inset: calc(100% + 3px) var(--gutter) auto;
+    padding: 10px;
+    gap: 0;
+    box-shadow: var(--rim), var(--panel);
+    border-radius: 22px;
+    background: #fbfdff;
+    backdrop-filter: var(--blur);
+  }
+  .main-nav a {
+    padding: 13px 16px;
+    font-size: 1rem;
+    border-radius: 12px;
+  }
+  .main-nav a:active {
+    background: var(--selected);
+  }
+  .brand {
+    font-size: 1.22rem;
+    gap: 6px;
+  }
+  .brand img {
+    width: 33px;
+    height: 33px;
+  }
+  .introduction {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 50px 0 40px;
+  }
+  .introduction h1 {
+    font-size: clamp(3rem, 7.4vw, 3.75rem);
+  }
+  .introduction h1 br {
+    display: none;
+  }
+  .introduction > div {
+    max-width: 540px;
+  }
+  .introduction p {
+    font-size: 1.12rem;
+  }
+  .introduction .actions {
+    gap: 22px;
+  }
+  .introduction .button {
+    padding-inline: 20px;
+  }
+  .introduction .actions a {
+    font-size: 0.99rem;
+  }
+  .workflow article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding-block: 34px;
+  }
+  .workflow-intro { max-width: 550px; }
+  .workflow h2 {
+    font-size: 2.05rem;
+  }
+  .workflow-intro p {
+    margin-top: 14px;
+  }
+  .policy {
+    grid-template-columns: 1fr;
+    padding-block: 48px 66px;
+  }
+  .policy-nav {
+    display: none;
+  }
+  .policy article {
+    font-size: 1rem;
+  }
+  .footer-top {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px;
+  }
+  .footer-top > div {
+    grid-column: 1/-1;
+  }
+  .footer-top p {
+    max-width: none;
+  }
+  .footer-bottom {
+    margin-top: 34px;
+  }
+  .inner {
+    padding-block: 50px 72px;
+  }
+  .page-heading {
+    margin-bottom: 32px;
+  }
+  .page-heading p {
+    font-size: 1.07rem;
+  }
+  .releases li {
+    grid-template-columns: 1fr auto;
+    gap: 15px;
+  }
+  .file-version {
+    text-align: right;
+  }
+  .release-actions {
+    grid-column: 1/-1;
+    justify-content: space-between;
+  }
+  .release-actions .primary {
+    flex: 1;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --pad: 22px;
+    scroll-padding-top: 82px;
+  }
+  .brand {
+    font-size: 1.15rem;
+  }
+  .header-inner,
+  .auth-bar {
+    gap: 6px;
+    height: 64px;
+  }
+  .header-actions {
+    gap: 7px;
+  }
+  .header-actions .button {
+    font-size: 0.875rem;
+    padding-inline: 15px;
+    min-height: 38px;
+  }
+  .introduction {
+    gap: 17px;
+    padding-block: 42px 35px;
+  }
+  .introduction h1 {
+    font-size: clamp(2.63rem, 11.7vw, 3.55rem);
+    line-height: 1.04;
+  }
+  .introduction h1 br {
+    display: inline;
+  }
+  .introduction p {
+    font-size: 1.035rem;
+    max-width: 440px;
+    line-height: 1.52;
+  }
+  .introduction .actions {
+    gap: 19px;
+    margin-top: 22px;
+  }
+  .introduction .actions a {
+    font-size: 0.91rem;
+  }
+  .introduction .button {
+    min-height: 46px;
+    gap: 7px;
+    padding-inline: 16px;
+  }
+  .workflow article { gap: 18px; padding-block: 26px; }
+  .workflow h3 { font-size: 1.35rem; }
+  .workflow article p { margin-top: 8px; }
+  .motion-control { width: 36px; height: 36px; }
+  .footer-top {
+    gap: 26px 10px;
+    font-size: 0.87rem;
+  }
+  .footer-top nav {
+    gap: 0;
+  }
+  .footer-top nav a {
+    padding-block: 7px;
+  }
+  .footer-bottom {
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+  }
+  .site-footer {
+    padding-top: 32px;
+  }
+  .sheet {
+    padding: 20px;
+  }
+  .sheet-head h2 {
+    font-size: 1.3rem;
+  }
+  .sheet-actions {
+    gap: 12px;
+  }
+  .sheet-actions .button {
+    padding-inline: 14px;
+  }
+  .sheet-actions .inline-link {
+    font-size: 0.88rem;
+  }
+  .modal {
+    border-radius: 22px;
+  }
+  .inner {
+    padding-block: 43px 60px;
+  }
+  .page-heading h1,
+  .policy h1 {
+    font-size: clamp(2.17rem, 8.5vw, 2.65rem);
+  }
+  .page-heading p {
+    font-size: 1.025rem;
+  }
+  .repo-panel,
+  .account-choice {
+    padding-block: 24px;
+  }
+  .repo-title {
+    gap: 9px;
+  }
+  .repo-title h2 {
+    font-size: 1.05rem;
+  }
+  .repo-title > svg {
+    width: 20px;
+  }
+  .repo-actions {
+    gap: 15px;
+  }
+  .repo-actions .button {
+    width: 100%;
+  }
+  .project-list article {
+    gap: 15px;
+  }
+  .account-choice {
+    gap: 13px;
+  }
+  .account-choice .feature-symbol {
+    width: 39px;
+    height: 39px;
+    border-radius: 12px;
+  }
+  .account-choice .feature-symbol svg {
+    width: 20px;
+  }
+  .connection-page h2,
+  .project-list h2 {
+    font-size: 1.165rem;
+  }
+  .connection-row {
+    gap: 12px;
+    padding-inline: 2px;
+    grid-template-columns: 39px 1fr 18px;
+  }
+  .connection-row small {
+    font-size: 0.9rem;
+  }
+  .connection-section {
+    margin-top: 33px;
+  }
+  .empty {
+    padding: 24px 0;
+  }
+  .empty h2 {
+    font-size: 1.33rem;
+  }
+  .empty p,
+  .preview-note,
+  .access-note {
+    font-size: 0.93rem;
+  }
+  .empty .button,
+  .release-actions .button {
+    font-size: 0.9rem;
+    padding-inline: 16px;
+    min-height: 44px;
+  }
+  .access-strip {
+    align-items: flex-start;
+    padding: 13px;
+  }
+  .access-strip > svg {
+    margin-top: 2px;
+  }
+  .platform {
+    gap: 10px;
+  }
+  .platform small,
+  .file-version small {
+    font-size: 0.83rem;
+  }
+  .file-id {
+    padding: 13px;
+    gap: 10px;
+  }
+  .policy h2 {
+    font-size: 1.32rem;
+  }
+}
+@media (max-width: 480px) {
+  .footer-top {
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer-top > div {
+    grid-column: auto;
+    grid-row: 1;
+  }
+  .footer-top > div .brand {
+    font-size: 1rem;
+  }
+  .footer-top > div .brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .footer-top p {
+    max-width: 150px;
+    line-height: 1.45;
+  }
+}
+@media (max-width: 365px) {
+  :root {
+    --pad: 16px;
+  }
+  .brand {
+    font-size: 1.045rem;
+  }
+  .brand img {
+    width: 29px;
+    height: 29px;
+  }
+  .brand small {
+    font-size: 0.65rem;
+  }
+  .header-actions .button {
+    padding-inline: 11px;
+  }
+  .introduction .actions {
+    gap: 12px;
+  }
+  .introduction .actions a {
+    font-size: 0.875rem;
+  }
+  .introduction .button {
+    padding-inline: 12px;
+  }
+  .introduction .button svg {
+    display: none;
+  }
+  .footer-top > div {
+    grid-column: 1/-1;
+  }
+  .footer-top p {
+    max-width: none;
+  }
+  .sheet-actions .button {
+    width: 100%;
+  }
+  .sheet-actions {
+    flex-direction: column-reverse;
+  }
+  .repo-actions {
+    gap: 12px;
+  }
+  .releases li {
+    gap: 10px;
+  }
+  .platform svg {
+    width: 18px;
+  }
+  .release-actions .button {
+    font-size: 0.86rem;
+  }
+  .account-choice {
+    display: block;
+  }
+  .account-choice .feature-symbol {
+    margin-bottom: 13px;
+  }
+}
+@media (pointer: coarse) {
+  .icon-button,
+  .button.compact,
+  .header-actions .button {
+    min-height: 44px;
+  }
+  .icon-button {
+    width: 44px;
+  }
+  .auth-foot a,
+  .connection-page .inline-link,
+  .project-list .inline-link {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+  .button:active:not(:disabled),
+  .icon-button:active,
+  .inline-link:active {
+    transform: none;
+  }
+  .spinner {
+    border-color: var(--accent);
+    width: 11px;
+    height: 11px;
+    background: var(--accent);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .modal,
+  .main-nav.expanded,
+  .site-header {
+    backdrop-filter: none;
+    background: #fff;
+    border: 1px solid #becce1;
+  }
+  .modal::backdrop {
+    background: #1c2c49a6;
+    backdrop-filter: none;
+  }
+}
+@media (scripting: none) {
+  .auth-card [aria-live],
+  .spinner,
+  .release-panel > .empty,
+  .menu-toggle,
+  button[aria-haspopup='dialog'] {
+    display: none;
+  }
+  .auth-card h2 {
+    font-size: 1.65rem;
+  }
+  .release-panel noscript {
+    display: block;
+    padding: 25px;
+  }
+  .connection-section details {
+    border-top: 1px solid var(--line);
+    padding: 16px 0;
+  }
+  .connection-section summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .connection-section details p {
+    margin: 12px 0;
+  }
+  .project-list noscript a {
+    text-decoration: underline;
+    color: var(--accent);
+  }
+}
+@media (scripting: none) and (max-width: 800px) {
+  .site-header {
+    position: static;
+  }
+  .header-inner {
+    height: auto;
+    padding: 12px 0;
+    flex-wrap: wrap;
+  }
+  .main-nav {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    order: 3;
+    width: 100%;
+  }
+  .main-nav a {
+    font-size: 0.88rem;
+    padding: 9px 0;
+  }
+}

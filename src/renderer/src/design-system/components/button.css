@@ -1,0 +1,92 @@
+.om-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--om-space-8);
+  border: 1px solid transparent;
+  border-radius: var(--om-radius-0);
+  background: var(--om-action-primary);
+  color: var(--om-text-on-blue);
+  font: var(--om-type-label);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.om-button[data-size='small'] {
+  min-width: 148px;
+  min-height: 32px;
+  padding: 4px 12px;
+}
+
+.om-button[data-size='medium'] {
+  min-width: 168px;
+  min-height: 40px;
+  padding: 4px 16px;
+}
+
+.om-button[data-size='large'] {
+  min-width: 188px;
+  min-height: 48px;
+  padding: 4px 16px;
+}
+
+.om-button[data-style='primary']:hover:not(:disabled) {
+  background: var(--om-action-hover);
+}
+
+.om-button[data-style='primary']:active:not(:disabled) {
+  background: var(--om-action-pressed);
+}
+
+.om-button[data-style='secondary'] {
+  border-color: var(--om-action-primary);
+  background: var(--om-surface-card);
+  color: var(--om-action-primary);
+}
+
+.om-button[data-style='secondary']:hover:not(:disabled),
+.om-button[data-style='tertiary']:hover:not(:disabled) {
+  background: var(--om-surface-page);
+}
+
+.om-button[data-style='secondary']:active:not(:disabled),
+.om-button[data-style='tertiary']:active:not(:disabled) {
+  background: var(--om-surface-selected);
+}
+
+.om-button[data-style='tertiary'] {
+  background: var(--om-surface-card);
+  color: var(--om-action-primary);
+}
+
+.om-button[data-style='danger'] {
+  border-color: var(--om-status-error);
+  background: var(--om-surface-card);
+  color: var(--om-status-error);
+}
+
+.om-button[data-style='danger']:hover:not(:disabled),
+.om-button[data-style='danger']:active:not(:disabled) {
+  background: var(--om-status-error-bg);
+}
+
+.om-button:focus-visible {
+  outline: 2px solid var(--om-action-primary);
+  outline-offset: -2px;
+}
+
+.om-button:disabled {
+  cursor: not-allowed;
+}
+
+.om-button[data-style='primary']:disabled:not([data-loading]) {
+  background: var(--om-action-disabled);
+  color: var(--om-text-disabled);
+}
+
+.om-button:not([data-style='primary']):disabled:not([data-loading]) {
+  border-color: var(--om-border-default);
+  background: var(--om-surface-card);
+  color: var(--om-text-disabled);
+}

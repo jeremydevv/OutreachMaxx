@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a problem in the desktop app or website
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove names, email addresses, messages and sign-in details. Use [private security reporting](https://github.com/jeremydevv/OutreachMaxx/security/advisories/new) for security issues.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did this happen?
+      options: [Windows, macOS, Linux, Website]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version or browser version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the screen and action that triggered the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true

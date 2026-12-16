@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.woff2 binary
+*.jpg binary
+*.gif binary
+*.svg text
+docs/ export-ignore
+.github/ export-ignore

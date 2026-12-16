@@ -1,0 +1,367 @@
+.ox-loading {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  align-content: center;
+  min-height: 70dvh;
+}
+.ox-loading h1 {
+  font-size: 24px;
+}
+.ox-loading button {
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 17px;
+  cursor: pointer;
+}
+.spaces-app {
+  & .ox-live-alert {
+    position: fixed;
+    z-index: 130;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 20px;
+    border-radius: 16px;
+    box-shadow: var(--panel-shadow);
+    background: var(--ink);
+    color: var(--canvas);
+    font-size: 14px;
+  }
+  & .ox-live-alert button {
+    color: inherit;
+    font-weight: 600;
+  }
+  & .ox-live-error {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--red, #b83b30);
+    overflow-wrap: anywhere;
+  }
+  & .ox-live-help {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  & .ox-live-form {
+    display: grid;
+    gap: 14px;
+  }
+  & .ox-live-form .ox-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  & .ox-live-form input:not([type='checkbox']) {
+    width: 100%;
+  }
+  & .ox-live-form .ox-field {
+    min-width: 0;
+  }
+  & .ox-live-provider {
+    min-width: 0;
+    display: grid;
+    gap: 10px;
+  }
+  & .ox-live-provider .ox-inline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+  }
+  & .ox-live-provider .ox-control {
+    flex-shrink: 0;
+  }
+  & .ox-live-provider small {
+    overflow-wrap: anywhere;
+  }
+  & .ox-live-provider .ox-choice {
+    min-width: 174px;
+  }
+  & .ox-live-provider .ox-link {
+    justify-self: start;
+  }
+  & .ox-live-card {
+    display: grid;
+    gap: 10px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+    background: var(--card);
+    margin-block: 10px;
+  }
+  & .ox-live-card :is(p, small) {
+    color: var(--muted);
+    margin: 0;
+  }
+}
+.spaces-app[data-theme='dark'] .ox-live-error {
+  color: #ffaba5;
+}
+
+.spaces-app {
+  & .ox-live-card.ox-saved-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 20px;
+  }
+  & .ox-saved-file small {
+    display: block;
+    margin-top: 3px;
+  }
+  & .ox-public-details {
+    display: grid;
+    justify-items: start;
+    gap: 7px;
+  }
+  & .ox-public-details small {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  & .ox-openings {
+    margin: 14px 0 18px;
+  }
+  & .ox-openings .ox-fold-content > button:not(.ox-action) {
+    width: 100%;
+    padding: 13px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    text-align: left;
+    color: var(--ink);
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    border-radius: 8px;
+    &:hover {
+      background: var(--soft);
+      color: var(--accent);
+    }
+    & span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    & small {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    & svg {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+  }
+  & .ox-directory {
+    width: min(620px, 92vw);
+  }
+  & .ox-directory-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--soft);
+    padding: 4px;
+    border-radius: 12px;
+    gap: 3px;
+  }
+  & .ox-directory-tabs button {
+    padding: 8px 6px;
+    color: var(--muted);
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 550;
+  }
+  & .ox-directory-tabs button[aria-pressed='true'] {
+    background: var(--card);
+    color: var(--accent);
+    box-shadow: 0 1px 5px #12213f20;
+  }
+  & .ox-directory-search {
+    display: flex;
+    gap: 10px;
+  }
+  & .ox-directory-search input {
+    min-width: 0;
+  }
+  & .ox-directory-rows {
+    display: grid;
+    max-height: 40dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  & .ox-directory-rows:empty {
+    display: none;
+  }
+  & .ox-directory-rows > :is(div, label) {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    cursor: default;
+    padding: 12px 6px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+  }
+  & .ox-directory-rows label:has(input:checked) {
+    background: var(--soft);
+  }
+  & .ox-directory-rows span {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  }
+  & .ox-directory-rows small {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  & .ox-directory-rows input {
+    flex-shrink: 0;
+  }
+}
+
+.spaces-app {
+  & .ox-source-url {
+    display: block;
+    width: 100%;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  & .ox-source-url:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  & .ox-live-provider > div.ox-inline > span:has(small) {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  & .ox-live-provider .ox-inline:has(.ox-link) {
+    gap: 18px;
+  }
+  & .ox-live-provider small {
+    line-height: 1.5;
+  }
+}
+
+.spaces-app .ox-listing-foot {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  justify-content: space-between;
+  padding: 6px 8px 14px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.spaces-app .ox-listing-foot .ox-action {
+  flex: none;
+}
+
+.spaces-app .ox-draft-inputs {
+  display: grid;
+  gap: 12px;
+  & .ox-preview-for {
+    margin: 0;
+  }
+  & strong {
+    font-size: 15px;
+  }
+  & small {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  & .ox-draft-facts {
+    display: grid;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  & .ox-draft-facts > div {
+    display: grid;
+    gap: 3px;
+    justify-items: start;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  & .ox-source-word {
+    text-align: left;
+  }
+  & .ox-disclosure {
+    min-width: 0;
+  }
+}
+
+.spaces-app .ox-directory {
+  & .ox-directory-signin {
+    padding: 8px 0 4px;
+  }
+  & .ox-directory-signin h1 {
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+  & .ox-directory-signin p {
+    color: var(--muted);
+    line-height: 1.5;
+    font-size: 14px;
+    max-width: 48ch;
+  }
+  & .ox-directory-signin button {
+    font-size: 14px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  & .ox-directory-signin .account-entry__primary {
+    background: var(--accent);
+    color: white;
+  }
+  & .ox-directory-signin .account-entry__local {
+    color: var(--muted);
+  }
+  & .ox-directory-member {
+    margin-right: auto;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    min-width: 0;
+    font-size: 13px;
+    align-self: center;
+  }
+  & .ox-directory-state {
+    font-weight: 550;
+    color: var(--accent);
+  }
+  & .ox-directory-state[data-review='pending'] {
+    color: var(--muted);
+  }
+}
+
+.spaces-app .ox-router-model {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--soft);
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  & .ox-inline {
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+  }
+}
+.spaces-app .ox-router .ox-link {
+  font-size: 14px;
+}

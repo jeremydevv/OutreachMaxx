@@ -1,0 +1,295 @@
+.spaces-app {
+  & dialog.ox-contact-modal {
+    inset: 10px 10px 10px auto;
+    width: min(438px, calc(100vw - 20px));
+    height: calc(100dvh - 20px);
+    max-height: calc(100dvh - 20px);
+    margin: 0;
+    border-radius: 25px;
+    background: var(--glass-fill);
+    backdrop-filter: var(--blur);
+    scroll-padding-block: 60px 90px;
+  }
+  & dialog.ox-contact-modal::backdrop {
+    background: #12233e24;
+    backdrop-filter: none;
+  }
+  & .ox-contact-modal .ox-modal-inner {
+    padding: 0 24px 18px;
+  }
+  & .ox-contact-modal .ox-modal-heading {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -24px 13px;
+    padding: 17px 24px 13px;
+    background: var(--glass-fill);
+    backdrop-filter: var(--blur);
+  }
+  & .ox-contact-modal .ox-modal-heading h2 {
+    font-size: 16px;
+  }
+  & .ox-contact-modal .ox-detail-actions,
+  & .ox-person-form-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    position: sticky;
+    bottom: -18px;
+    z-index: 1;
+    border-top: 1px solid var(--line);
+    padding: 16px 0 18px;
+    margin-top: 20px;
+    background: var(--glass-fill);
+    backdrop-filter: var(--blur);
+  }
+  & .ox-detail-title > div {
+    min-width: 0;
+  }
+  & .ox-detail-title h2 {
+    font-size: 19px;
+  }
+  & .ox-detail-title p {
+    font-size: 14px;
+  }
+  & .ox-detail-title .ox-control {
+    background: var(--card);
+    box-shadow: var(--edge);
+    color: var(--accent);
+  }
+  & .ox-detail-title .ox-avatar {
+    border: 2px solid var(--card);
+    box-shadow: var(--edge);
+  }
+  & .ox-details .ox-detail-meta {
+    margin-top: 19px;
+    gap: 6px;
+  }
+  & .ox-data-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    min-height: 26px;
+    font-size: 14px;
+  }
+  & .ox-data-field > svg {
+    color: var(--tint);
+  }
+  & .ox-data-field > span:first-of-type {
+    display: inline;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+  & .ox-data-field .ox-control {
+    width: 26px;
+    height: 26px;
+    color: var(--tint);
+    margin-left: auto;
+  }
+  & .ox-data-field [role='status'] {
+    position: absolute;
+    right: 28px;
+    background: var(--card);
+    box-shadow: var(--edge);
+    border-radius: 9px;
+    padding: 4px 8px;
+  }
+  & .ox-last-update {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--tint);
+  }
+  & .ox-data-origin {
+    color: var(--accent);
+  }
+  & .ox-contact-changes {
+    padding: 13px;
+    margin-top: 16px;
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: var(--edge);
+  }
+  & .ox-contact-change {
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  & .ox-contact-change > strong {
+    display: block;
+    margin-top: 4px;
+  }
+  & .ox-contact-change > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+  }
+  & .ox-contact-change .ox-action.om-button[data-size='small'] {
+    font-size: 13px;
+    color: var(--accent);
+    padding: 5px 10px;
+  }
+  & .ox-person-form {
+    display: grid;
+    gap: 14px;
+  }
+  & .ox-person-form .ox-field {
+    font-size: 13px;
+    font-weight: 500;
+    gap: 5px;
+  }
+  & .ox-person-form .ox-field > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  & .ox-person-form .ox-field > span small {
+    font-size: 12px;
+  }
+  & .ox-person-form input:not([type='checkbox']) {
+    height: 38px;
+    font-size: 14px;
+  }
+  & .ox-person-form-foot {
+    margin-top: 0;
+    bottom: -24px;
+    padding: 14px 0 20px;
+  }
+  & .ox-person-form-foot [role='alert'] {
+    width: 100%;
+  }
+  & .ox-person-tags .ox-inline {
+    margin-bottom: 10px;
+  }
+  & .ox-person-tags .ox-token-frame {
+    background: light-dark(#ffffffda, #1b2534ed);
+    border-color: light-dark(#dbe3ee, #293344);
+  }
+  & .ox-details section {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+  & .ox-details section .ox-field {
+    gap: 10px;
+  }
+  & .ox-details .ox-source {
+    color: var(--accent);
+  }
+  & .ox-details .ox-caution {
+    border-radius: 12px;
+  }
+  & .ox-details .ox-stage-button {
+    padding: 4px 6px;
+    background: var(--card);
+    box-shadow: var(--edge);
+  }
+  & .ox-details .ox-stage-button svg {
+    color: var(--tint);
+  }
+  & .ox-drawer-scroll {
+    scroll-padding: 12px 0 84px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spaces-app:not([data-input='keyboard']) {
+    & .ox-mail {
+      transition: grid-template-columns 215ms var(--ease-out);
+    }
+    & .ox-mail-details {
+      transition:
+        transform 195ms var(--ease-out),
+        opacity var(--quick) ease-out;
+    }
+    & dialog.ox-contact-modal[open] {
+      transition:
+        transform 218ms var(--ease-out),
+        opacity 180ms var(--ease-out);
+    }
+    & dialog.ox-contact-modal[open][data-closing='true'] {
+      transform: translateX(26px);
+      transition-duration: 135ms;
+    }
+    @starting-style {
+      & dialog.ox-contact-modal[open] {
+        transform: translateX(42px);
+        opacity: 0;
+      }
+    }
+  }
+}
+
+.spaces-app {
+  & .ox-avatar img {
+    object-fit: cover;
+    border-radius: inherit;
+  }
+  & .ox-details .ox-career {
+    box-shadow: none;
+    background: transparent;
+  }
+  & .ox-details .ox-career[data-open='true'] {
+    background: var(--soft);
+  }
+  & .ox-details .ox-career > button {
+    padding: 1px 0;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  & .ox-details .ox-career > button strong {
+    font-weight: 400;
+  }
+  & .ox-details .ox-career > button:hover {
+    color: var(--accent);
+  }
+  & .ox-details .ox-career > button .ox-expand-mark {
+    height: 25px;
+    width: 26px;
+  }
+  & .ox-details .ox-career .ox-disclosure-mark {
+    width: 16px;
+    height: 22px;
+    background: none;
+    box-shadow: none;
+    color: var(--tint);
+  }
+  & .ox-details .ox-career .ox-disclosure-mark svg {
+    width: 16px;
+    height: 16px;
+  }
+  & .ox-details .ox-career[data-open='true'] > button {
+    padding: 7px 8px 4px;
+  }
+  & .ox-details .ox-career .ox-fold-content {
+    padding: 10px 14px 14px;
+    gap: 11px;
+    display: grid;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .ox-career-current,
+  & .ox-past-role {
+    border-inline-start: 2px solid var(--line);
+    padding-inline-start: 10px;
+  }
+  & .ox-career-current {
+    border-inline-start-color: var(--accent);
+  }
+  & .ox-past-role {
+    color: var(--muted);
+  }
+  & .ox-person-form input[type='file'][hidden] {
+    display: none;
+  }
+}

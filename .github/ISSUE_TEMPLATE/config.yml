@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security report
+    url: https://github.com/jeremydevv/OutreachMaxx/security/advisories/new
+    about: Share details privately with the maintainer.
+  - name: Connection setup
+    url: https://outreachmaxx.org/connections
+    about: Set up local mode, a mailbox or a drafting provider.

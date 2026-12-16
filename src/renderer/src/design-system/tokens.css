@@ -1,0 +1,66 @@
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans/latin-700.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+
+/* OutreachMax app Figma variables: 7gun4R73acSngCDhAKq0Xt */
+:root {
+  --om-white: #ffffff;
+  --om-paper: #f8fafd;
+  --om-ink: #142238;
+  --om-muted: #42536b;
+  --om-line: #b9c8db;
+  --om-lineStrong: #7d91ab;
+  --om-blue: #0b49d7;
+  --om-blueHover: #083baf;
+  --om-bluePressed: #062d87;
+  --om-blueLight: #eaf1ff;
+  --om-blueSubtle: #f4f7ff;
+  --om-disabled: #e8edf4;
+  --om-disabledText: #64748b;
+  --om-error: #b42318;
+  --om-errorLight: #fff0ee;
+  --om-success: #146c43;
+  --om-successLight: #eaf8f0;
+  --om-warning: #775a00;
+  --om-warningLight: #fff5d8;
+
+  --om-surface-page: var(--om-paper);
+  --om-surface-card: var(--om-white);
+  --om-surface-selected: var(--om-blueLight);
+  --om-text-primary: var(--om-ink);
+  --om-text-secondary: var(--om-muted);
+  --om-text-on-blue: var(--om-white);
+  --om-text-disabled: var(--om-disabledText);
+  --om-border-default: var(--om-line);
+  --om-border-strong: var(--om-lineStrong);
+  --om-action-primary: var(--om-blue);
+  --om-action-hover: var(--om-blueHover);
+  --om-action-pressed: var(--om-bluePressed);
+  --om-action-disabled: var(--om-disabled);
+  --om-status-error: var(--om-error);
+  --om-status-error-bg: var(--om-errorLight);
+  --om-status-success: var(--om-success);
+  --om-status-success-bg: var(--om-successLight);
+  --om-status-warning: var(--om-warning);
+  --om-status-warning-bg: var(--om-warningLight);
+
+  --om-space-4: 4px;
+  --om-space-8: 8px;
+  --om-space-12: 12px;
+  --om-space-16: 16px;
+  --om-space-24: 24px;
+  --om-radius-0: 0px;
+  --om-radius-2: 2px;
+  --om-stroke-1: 1px;
+  --om-stroke-2: 2px;
+
+  --om-font-sans: 'IBM Plex Sans', sans-serif;
+  --om-font-mono: 'IBM Plex Mono', monospace;
+  --om-type-display: 700 42px/48px var(--om-font-sans);
+  --om-type-heading: 600 22px/28px var(--om-font-sans);
+  --om-type-body: 400 16px/24px var(--om-font-sans);
+  --om-type-label: 500 14px/20px var(--om-font-sans);
+  --om-type-meta: 500 11px/16px var(--om-font-mono);
+}

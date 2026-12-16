@@ -1,0 +1,106 @@
+.spaces-app[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #eff4ff;
+  --muted: #c1cce0;
+  --tint: #a4b0c5;
+  --line: #303a4b;
+  --line-strong: #647997;
+  --input-line: #43516a;
+  --canvas: #10141b;
+  --card: #1c2330;
+  --soft: #191f2b;
+  --hover: #1d293b;
+  --selected: #213b62;
+  --accent: #90b9ff;
+  --om-success: #75dfbd;
+  --om-error: #ff968f;
+  --om-warning: #ffca7f;
+  --om-warningLight: #402f21;
+  --om-blueLight: var(--selected);
+  --om-blueSubtle: #1c3050;
+  --om-action-primary: #3165de;
+  --glass: rgb(25 33 47 / 88%);
+  --glass-fill: linear-gradient(145deg, #c1deff08, #839eff02), var(--glass);
+  --rim: inset 0 1px 0 #b9d8ff14, 0 0 0 1px #c8dfff13;
+  --edge: 0 1px 3px #0003, 0 0 0 1px #d7e7ff14;
+  --lift: 0 10px 34px -12px #02071187, 0 1px 4px #0206111c;
+  --inset: inset 0 1px 2px #11172520;
+  --focus: 0 0 0 3px #649eff3b;
+  --panel-shadow: 0 16px 45px -8px #02071377, 0 3px 8px #02071322;
+  & .ox-layout:not([data-collapsed]) {
+    background:
+      radial-gradient(ellipse 270px 80% at left bottom, #173254, transparent),
+      linear-gradient(90deg, #1e2c44, var(--canvas) var(--rail));
+  }
+  & .ox-sidebar {
+    background: linear-gradient(155deg, #2330488c, #151f32ab);
+  }
+  & .ox-launch {
+    background:
+      radial-gradient(ellipse 50% 146% at 95% -36%, #254b75, transparent),
+      linear-gradient(132deg, #1e304c, #192439 58%, #232942);
+    box-shadow: var(--rim), var(--lift);
+    border-color: var(--line);
+  }
+  & .ox-mail-details {
+    background: linear-gradient(145deg, #20314c, #19212efa 26%, #161e2be6);
+    box-shadow: var(--rim);
+  }
+  & .ox-setup-rail {
+    background:
+      radial-gradient(ellipse 98% 75% at 18% 80%, #254b72, transparent),
+      linear-gradient(150deg, #1b2637, #222947);
+  }
+  & .ox-personalize {
+    background: linear-gradient(135deg, #18263c, #1a2331 60%, #1c2c45);
+  }
+  & .ox-action.om-button[data-style='secondary'] {
+    background-color: var(--card);
+    color: var(--ink);
+  }
+  & .ox-action.om-button[data-style='secondary']:is(:hover, :focus-visible) {
+    background-color: var(--hover);
+    color: var(--accent);
+  }
+  & .ox-action.om-button:disabled {
+    background: var(--soft);
+    color: var(--tint);
+    border-color: var(--line);
+  }
+  & .ox-toast {
+    background: #293854;
+    box-shadow: var(--panel-shadow), var(--rim);
+  }
+  & .ox-modal::backdrop {
+    background: #03071370;
+  }
+  & .ox-modal {
+    background: var(--card);
+  }
+  & .ox-switch[aria-checked='true'],
+  & .ox-token[data-armed='true'],
+  & .ox-goals button[aria-pressed='true'] .ox-choice-tick {
+    background-color: var(--om-action-primary);
+  }
+}
+.spaces-app[data-compact='true'] {
+  & .ox-contact-row > button {
+    padding-block: 7px;
+    min-height: 57px;
+  }
+  & .ox-mail-item > button {
+    padding-block: 10px;
+    gap: 3px;
+  }
+  & .ox-mail-item > input {
+    margin-top: 14px;
+  }
+  & .ox-mail-item > .ox-unread {
+    margin-top: 18px;
+  }
+}
+
+.spaces-app[data-theme='dark'] .ox-brand img {
+  mix-blend-mode: screen;
+  filter: invert(1) hue-rotate(180deg) brightness(1.35);
+}

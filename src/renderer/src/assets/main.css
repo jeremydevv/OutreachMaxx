@@ -1,0 +1,52 @@
+@import '../design-system/tokens.css';
+
+:root {
+  --om-window-surface: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--om-window-surface);
+  color: var(--om-text-primary);
+  font: var(--om-type-body);
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.om-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: -0.15em;
+}
+
+
+.app-shell:has(.spaces-app[data-theme='dark']) {
+  --om-window-surface: #11161f;
+}
+
+/* Native traffic lights and snap controls sit over the actual app chrome. */
+.app-shell[data-platform='mac'] { --window-left: 92px; }
+.app-shell[data-platform='win'] {
+  --window-right: max(152px, calc(100vw - env(titlebar-area-width, 100vw) + 16px));
+}
+@media (display-mode: fullscreen) {
+  .app-shell[data-platform] { --window-left: 0px; --window-right: 0px; }
+}
+.app-shell > .account-entry::before, .app-shell .ox-loading::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 48px;
+  -webkit-app-region: drag;
+}
+
+:root[data-native-fullscreen] .app-shell[data-platform] {
+  --window-left: 0px;
+  --window-right: 0px;
+}

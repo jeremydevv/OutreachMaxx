@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /desktop/
+Disallow: /account
+Disallow: /downloads/
+Sitemap: https://outreachmaxx.org/sitemap.xml

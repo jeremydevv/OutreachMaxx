@@ -1,0 +1,315 @@
+.spaces-app {
+  & .ox-choice,
+  & .ox-token-frame {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 12px;
+    font: 400 15px/22px var(--om-font-sans);
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--input-line);
+    border-radius: var(--control-radius);
+    box-shadow: var(--inset);
+  }
+  & .ox-choice > span {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .ox-choice > svg {
+    color: var(--tint);
+  }
+  & .ox-choice > svg:last-child {
+    stroke-width: 2.1;
+  }
+  & .ox-choice:is([aria-expanded='true'], :focus-visible),
+  & .ox-token-frame:focus-within {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus);
+  }
+  & .ox-choice[aria-expanded='true'] > svg:last-child {
+    color: var(--accent);
+  }
+  & .ox-popup.ox-choices {
+    --width: max(190px, var(--origin-width));
+    width: min(var(--width), 490px);
+    max-height: min(352px, var(--available, 50vh));
+    overflow: auto;
+    scroll-padding: 5px;
+    padding: 5px;
+    font: 400 14px/1.4 var(--om-font-sans);
+  }
+  & .ox-choices [role='option'] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    min-height: 36px;
+    cursor: pointer;
+    user-select: none;
+    color: var(--ink);
+    border-radius: 10px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  & .ox-choices [role='option'] > span {
+    flex: 1;
+    min-width: 0;
+  }
+  & .ox-choices [role='option'] svg:first-child {
+    color: var(--tint);
+  }
+  & .ox-choices [role='option'][aria-selected='true'] {
+    color: var(--accent);
+    font-weight: 550;
+  }
+  & .ox-choices [role='option'][data-highlight='true'] {
+    background: var(--selected);
+  }
+  & .ox-choices [role='option'][aria-disabled='true'] {
+    color: var(--tint);
+    cursor: not-allowed;
+  }
+  & .ox-choice-group {
+    padding: 8px 10px 4px;
+    font-weight: 550;
+    font-size: 12px;
+    color: var(--tint);
+  }
+  & .ox-token-editor {
+    min-width: 0;
+    width: 100%;
+  }
+  & .ox-token-frame {
+    padding: 6px 9px;
+    flex-wrap: wrap;
+    gap: 6px;
+    cursor: text;
+  }
+  & .ox-token-frame[data-invalid='true'] {
+    border-color: var(--om-error);
+  }
+  & .ox-field-error {
+    display: block;
+    margin-top: 5px;
+    color: var(--om-error);
+    font-size: 13px;
+  }
+  & .ox-token-editor .ox-token-frame input:not([type='checkbox']) {
+    flex: 1 1 116px;
+    padding: 0 3px;
+    height: 28px;
+    line-height: 1.3;
+    min-width: min(90px, 100%);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: 0;
+    border-radius: 0;
+  }
+  & .ox-token {
+    display: inline-flex;
+    align-items: stretch;
+    min-height: 28px;
+    border-radius: 9px;
+    max-width: 100%;
+    font-weight: 500;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  & .ox-token > :first-child {
+    padding: 5px 1px 5px 10px;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  & .ox-token > button:first-child {
+    border-radius: 9px 2px 2px 9px;
+  }
+  & .ox-token > button:last-child {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    border-radius: 3px 9px 9px 3px;
+    flex: none;
+  }
+  & .ox-token button:focus-visible {
+    outline-offset: -2px;
+  }
+  & .ox-token[data-armed='true'] {
+    background: var(--accent);
+    color: white;
+  }
+  & .ox-token-editor.is-tags .ox-token {
+    font-size: 13px;
+  }
+  & .ox-token-editor.is-tags .ox-token-frame input:not([type='checkbox']) {
+    font-size: 14px;
+    flex-basis: 78px;
+  }
+  & .ox-token-editor.is-tags .ox-token-frame {
+    padding: 6px;
+  }
+  & .ox-token-editor.is-keywords .ox-token-frame {
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  & .ox-token-editor.is-keywords .ox-token-frame input:not([type='checkbox']) {
+    height: 36px;
+    font-size: 17px;
+    flex-basis: 200px;
+    padding-left: 0;
+  }
+  & .ox-token-editor.is-keywords .ox-token {
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 22px;
+  }
+  & .ox-token-editor.is-keywords .ox-token > :first-child {
+    padding-left: 12px;
+  }
+  & .ox-token-editor.is-keywords .ox-token button {
+    width: 30px;
+  }
+  & .ox-choices.ox-suggestions {
+    --width: clamp(240px, var(--origin-width), 395px);
+  }
+  & .ox-suggestions small {
+    white-space: nowrap;
+  }
+  & .ox-disclosure {
+    min-width: 0;
+    width: 100%;
+    border-radius: 16px;
+    background: var(--soft);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  & .ox-disclosure > button {
+    border-radius: 16px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  & .ox-disclosure > button > span:nth-child(2) {
+    min-width: 0;
+  }
+  & .ox-disclosure > button small {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  & .ox-disclosure-mark,
+  & .ox-expand-mark {
+    display: grid;
+    position: relative;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 10px;
+    color: var(--accent);
+    background: var(--card);
+    box-shadow: var(--edge);
+  }
+  & .ox-expand-mark {
+    margin-left: auto;
+    border-radius: 50%;
+    width: 27px;
+    height: 27px;
+    background: transparent;
+    color: var(--muted);
+    box-shadow: none;
+  }
+  & .ox-expand-mark::before,
+  & .ox-expand-mark::after {
+    content: '';
+    position: absolute;
+    width: 13px;
+    height: 1.6px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+  & .ox-expand-mark::after {
+    transform: rotate(90deg);
+  }
+  & .ox-disclosure[data-open='true'] > button .ox-expand-mark::after {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+  & .ox-disclosure[data-open='true'] > button .ox-expand-mark {
+    background: var(--card);
+    color: var(--accent);
+    box-shadow: var(--edge);
+  }
+  & .ox-fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  & .ox-fold > div {
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 0 0 16px 16px;
+  }
+  & .ox-disclosure[data-open='true'] > .ox-fold {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  & .ox-fold-content {
+    display: grid;
+    gap: 14px;
+    padding: 4px 16px 16px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .spaces-app {
+    & .ox-choice:hover:not(:disabled) {
+      border-color: var(--line-strong);
+    }
+    & .ox-disclosure > button:hover .ox-expand-mark {
+      background: var(--selected);
+      color: var(--accent);
+    }
+    & .ox-token button:hover {
+      background: rgb(8 40 103 / 9%);
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spaces-app:not([data-input='keyboard']) {
+    & .ox-expand-mark::after {
+      transition:
+        transform 165ms var(--ease-out),
+        opacity 130ms ease-out;
+    }
+    & .ox-fold {
+      transition:
+        grid-template-rows 185ms var(--ease-out),
+        opacity 150ms ease-out;
+    }
+    & .ox-token {
+      transition:
+        opacity 115ms var(--ease-out),
+        transform 135ms var(--ease-out);
+    }
+    @starting-style {
+      & .ox-token {
+        opacity: 0.25;
+        transform: scale(0.97);
+      }
+    }
+  }
+}

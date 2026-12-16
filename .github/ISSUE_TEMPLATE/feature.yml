@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement to a workflow
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the step where you get stuck or lose time. Leave out personal details.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What change would help?
+    validations:
+      required: true

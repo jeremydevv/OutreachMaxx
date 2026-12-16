@@ -1,0 +1,255 @@
+.spaces-app {
+  & .ox-preferences {
+    --body: 1020px;
+  }
+  & .ox-preferences > .ox-page-title {
+    margin-bottom: 38px;
+  }
+  & .ox-setting-section {
+    display: grid;
+    grid-template-columns: minmax(190px, 33%) minmax(0, 1fr);
+    gap: 32px;
+    padding: 30px 0;
+    border-top: 1px solid var(--line);
+    align-items: start;
+  }
+  & .ox-setting-section h2 {
+    font-size: 18px;
+    line-height: 28px;
+  }
+  & .ox-setting-section p {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  & .ox-setting-section h2 + p {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  & .ox-account-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  & .ox-account-row + .ox-account-row {
+    border-top: 1px solid var(--line);
+    margin-top: 18px;
+    padding-top: 18px;
+  }
+  & .ox-account-row + .ox-action {
+    margin-top: 20px;
+  }
+  & .ox-provider {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+  }
+  & .ox-option-list {
+    display: grid;
+    gap: 22px;
+  }
+  & .ox-option-list small,
+  & .ox-account-row small {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  & .ox-option-list .ox-choice {
+    width: 116px;
+    flex: none;
+    font-size: 14px;
+  }
+  & .ox-switch {
+    border-radius: 30px;
+    box-shadow: inset 0 1px 3px #10253f24;
+    height: 24px;
+    width: 42px;
+    background: #75849b;
+    display: flex;
+    align-items: center;
+    flex: none;
+    padding: 4px;
+  }
+  & .ox-switch[aria-checked='true'] {
+    background: var(--accent);
+  }
+  & .ox-switch i {
+    border-radius: 50%;
+    box-shadow: 0 1px 3px #071b4133;
+    display: block;
+    height: 16px;
+    width: 16px;
+    background: white;
+  }
+  & .ox-switch[aria-checked='true'] i {
+    transform: translateX(18px);
+  }
+  & .ox-provider-choice {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    box-shadow: var(--inset);
+    padding: 18px 20px;
+    margin-top: 14px;
+    font-size: 16px;
+  }
+  & .ox-provider-choice[aria-pressed='true'] {
+    background: var(--om-blueSubtle);
+    border-color: var(--accent);
+  }
+  & .ox-provider-choice > svg {
+    margin-left: auto;
+    color: var(--accent);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .spaces-app .ox-provider-choice:hover {
+    background: var(--hover);
+    border-color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spaces-app:not([data-input='keyboard']) .ox-switch i {
+    transition: transform 160ms var(--ease-out);
+  }
+}
+@media (max-width: 1080px) {
+  .spaces-app .ox-preferences {
+    --gutter: 28px;
+  }
+  .spaces-app .ox-setting-section {
+    grid-template-columns: 175px minmax(0, 1fr);
+    gap: 18px;
+  }
+  .spaces-app .ox-setting-section .ox-inline {
+    flex-wrap: wrap;
+  }
+}
+.spaces-app {
+  & .ox-account-row .ox-account-use {
+    font-size: 13px;
+    color: var(--tint);
+    margin-left: auto;
+    margin-top: 0;
+    white-space: nowrap;
+  }
+  & .ox-account-impact {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 14px 18px;
+    background: var(--soft);
+    border-radius: 16px;
+    margin-bottom: 18px;
+  }
+  & .ox-account-impact small {
+    margin-top: 3px;
+    font-size: 14px;
+  }
+  & .ox-pinned {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 14px;
+    font-size: 14px;
+  }
+  & .ox-menu-item.is-destructive {
+    color: var(--om-error);
+  }
+  & .ox-no-sender {
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+}
+@media (max-width: 1150px) {
+  .spaces-app .ox-account-row {
+    gap: 10px;
+  }
+  .spaces-app .ox-account-row .ox-account-use {
+    display: none;
+  }
+  .spaces-app .ox-account-row .ox-control {
+    margin-left: auto;
+  }
+}
+
+.spaces-app {
+  & .ox-setting-section .ox-option-list .ox-inline {
+    justify-content: space-between;
+    gap: 18px;
+  }
+  & .ox-setting-section .ox-option-list .ox-choice {
+    width: 176px;
+  }
+  & .ox-option-list .ox-inline small {
+    max-width: 440px;
+  }
+  & .ox-theme {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    border-radius: 14px;
+    padding: 4px;
+    background: var(--soft);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  & .ox-theme button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  & .ox-theme button i {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #7188a990;
+  }
+  & .ox-theme button[data-mode='Dark'] i {
+    background: #222f44;
+  }
+  & .ox-theme button[data-mode='System'] i {
+    background: linear-gradient(125deg, #fff 49%, #24334d 51%);
+  }
+  & .ox-theme button[aria-pressed='true'] {
+    color: var(--accent);
+    box-shadow: var(--edge);
+    background: var(--card);
+  }
+  & .ox-address-form {
+    margin-top: 20px;
+  }
+  & .ox-account-row > div,
+  .ox-provider-choice > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .ox-account-row > .ox-badge {
+    flex: none;
+  }
+  & .ox-sender-tip {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--accent);
+    font-size: 13px;
+    line-height: 1.45;
+    background: var(--selected);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+    margin-top: 10px;
+    padding: 9px 12px;
+  }
+  & .ox-sender-tip:hover {
+    text-decoration: underline;
+  }
+  & .ox-contact-sender .ox-choice {
+    max-width: 100%;
+  }
+}

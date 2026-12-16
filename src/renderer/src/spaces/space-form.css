@@ -1,0 +1,303 @@
+.spaces-app {
+  & .ox-create {
+    --body: 740px;
+    --top: clamp(38px, 7vh, 82px);
+  }
+  & .ox-create .ox-page-title {
+    margin: 0 0 9px;
+  }
+  & .ox-create > p {
+    margin-bottom: 30px;
+    font-size: 16px;
+  }
+  & .ox-space-form {
+    display: grid;
+    gap: 23px;
+  }
+  & .ox-space-form .ox-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  & .ox-space-form .ox-field > .ox-inline {
+    min-height: 22px;
+  }
+  & .ox-field .ox-suggest.ox-link {
+    min-height: 22px;
+    font-size: 13px;
+  }
+  & .ox-space-form .ox-modal-foot {
+    margin: 0;
+    padding-top: 21px;
+  }
+  & .ox-goals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  & .ox-goals button {
+    padding: 15px 14px;
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    font-size: 15px;
+    font-weight: 550;
+    color: var(--ink);
+    box-shadow: 0 1px 3px #0a376208;
+  }
+  & .ox-goals button[aria-pressed='true'] {
+    border-color: light-dark(#89acfa, #314367);
+    background: light-dark(#f4f8ff, #1c283b);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 0.5px light-dark(#89acfa, #314367);
+  }
+  & .ox-choice-tick {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    width: 17px;
+    height: 17px;
+    flex: none;
+    color: white;
+    background: transparent;
+    border-radius: 50%;
+  }
+  & .ox-choice-tick svg {
+    stroke-width: 2.6;
+  }
+  & .ox-goals button[aria-pressed='true'] .ox-choice-tick {
+    background: var(--accent);
+  }
+  & .ox-folder-art {
+    width: 49px;
+    height: 44px;
+    color: light-dark(#1655d3, #91bbff);
+  }
+  & .ox-folder-art[data-goal='Internship'] {
+    color: light-dark(#7046c6, #c8b5ff);
+  }
+  & .ox-folder-art[data-goal='Job'] {
+    color: light-dark(#077d6f, #8fe2c6);
+  }
+  & .ox-paper-back {
+    transform-origin: 50% 100%;
+  }
+  & .ox-folder-face {
+    transform-origin: 50% 90%;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .spaces-app .ox-goals button:not([aria-pressed='true']):hover {
+    background: var(--soft);
+    border-color: var(--input-line);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .spaces-app:not([data-input='keyboard']) {
+    & .ox-paper-back,
+    & .ox-folder-face,
+    & .ox-goals button {
+      transition: transform var(--quick) var(--ease-out);
+    }
+    & .ox-goals button:hover .ox-paper-back {
+      transform: translateY(-4px) rotate(-5deg);
+    }
+    & .ox-goals button:hover .ox-folder-face {
+      transform: scaleY(0.95);
+    }
+    & .ox-goals button:active {
+      transform: scale(0.98);
+    }
+  }
+}
+@media (max-width: 1340px) {
+  .spaces-app .ox-goals button {
+    gap: 8px;
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .spaces-app .ox-folder-art {
+    width: 42px;
+    height: 37px;
+  }
+}
+@media (max-height: 900px) {
+  .spaces-app {
+    & .ox-space-form {
+      gap: 16px;
+    }
+    & .ox-create {
+      --top: 24px;
+    }
+    & .ox-create > p {
+      margin-bottom: 19px;
+    }
+    & .ox-goals button {
+      padding-block: 11px;
+      min-height: 64px;
+    }
+    & .ox-space-form .ox-modal-foot {
+      padding-top: 15px;
+    }
+  }
+}
+@media (max-height: 760px) {
+  .spaces-app {
+    & .ox-create {
+      --top: 10px;
+    }
+    & .ox-space-form {
+      gap: 11px;
+    }
+    & .ox-space-form .ox-field {
+      gap: 5px;
+    }
+  }
+}
+
+.spaces-app {
+  & .ox-name-with-icon {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  & .ox-name-with-icon > input {
+    width: 100%;
+    min-width: 0;
+  }
+  & .ox-icon-pick {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    box-shadow: var(--inset);
+    border: 1px solid var(--input-line);
+    border-radius: var(--control-radius);
+    color: var(--tint);
+  }
+  & .ox-icon-pick:is(:focus-visible, [aria-expanded='true']) {
+    border-color: var(--accent);
+    box-shadow: var(--focus);
+  }
+  & .ox-popup.ox-icon-library {
+    width: 326px;
+    padding: 12px;
+    border-radius: 19px;
+  }
+  & .ox-icon-library .ox-search-input {
+    width: 100%;
+  }
+  & .ox-icon-auto {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 560;
+    gap: 12px;
+    width: 100%;
+    padding: 7px 10px;
+    margin-block: 8px;
+  }
+  & .ox-icon-auto > span {
+    display: flex;
+    gap: 9px;
+    align-items: baseline;
+    flex: 1;
+    min-width: 0;
+  }
+  & .ox-icon-auto small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  & .ox-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    border-top: 1px solid var(--line);
+    padding: 9px 1px 2px;
+    max-height: min(245px, 38vh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 8px;
+    color: var(--muted);
+  }
+  & .ox-icon-grid > button {
+    display: grid;
+    place-items: center;
+    height: 38px;
+    border-radius: 10px;
+  }
+  & .ox-icon-grid > small {
+    grid-column: 1/-1;
+    padding: 18px;
+    text-align: center;
+  }
+  & .ox-icon-library button:is(:hover, :focus-visible) {
+    background: var(--hover);
+    color: var(--accent);
+  }
+  & .ox-icon-library button[aria-pressed='true'] {
+    background: var(--selected);
+    color: var(--accent);
+  }
+  & .ox-modal.ox-space-drawer {
+    position: fixed;
+    margin: 0;
+    inset: 12px 12px 12px auto;
+    width: min(724px, calc(100vw - 24px));
+    height: calc(100dvh - 24px);
+    max-height: none;
+    overflow: auto;
+    scroll-padding-block: 82px 108px;
+    background: var(--glass-fill);
+    backdrop-filter: var(--blur);
+  }
+  & .ox-space-drawer .ox-modal-inner {
+    padding: 0 32px;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  & .ox-space-drawer .ox-modal-heading {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0 -32px 20px;
+    padding: 23px 32px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--glass);
+    backdrop-filter: var(--blur);
+  }
+  & .ox-space-drawer .ox-space-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    flex: 1;
+  }
+  & .ox-space-drawer .ox-goals button {
+    padding: 12px 10px;
+    gap: 8px;
+  }
+  & .ox-space-drawer .ox-modal-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: auto 0 0;
+    padding: 18px 0;
+    background: var(--glass);
+    backdrop-filter: var(--blur);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spaces-app:not([data-input='keyboard']) .ox-modal.ox-space-drawer[open][data-closing='true'] {
+    transform: translateX(28px);
+  }
+  @starting-style {
+    .spaces-app:not([data-input='keyboard']) .ox-modal.ox-space-drawer[open] {
+      transform: translateX(46px);
+    }
+  }
+}

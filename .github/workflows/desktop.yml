@@ -1,0 +1,166 @@
+name: Desktop
+
+on:
+  pull_request:
+    paths-ignore: ['website/**', '**.md']
+  push:
+    branches: [main, development]
+    tags: ['v*']
+    paths-ignore: ['website/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  OUTREACH_BUILD_CHANNEL: ${{ github.ref == 'refs/heads/development' && 'development' || 'production' }}
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - run: node scripts/check-public.mjs
+      - run: npm ci
+      - run: npm --prefix website ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:reach
+      - run: npm run build
+      - name: Desktop, account and directory workflows
+        run: xvfb-run -a --server-args="-screen 0 1920x1080x24" npm run test:directory
+      - name: Validate release tag
+        if: github.ref_type == 'tag'
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+
+  package:
+    needs: check
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux
+            installer: linux-x64.AppImage
+          - os: windows-2025
+            target: win
+            installer: win-x64.exe
+          - os: macos-26
+            target: mac
+            installer: mac-arm64.dmg
+          - os: macos-26-intel
+            target: mac:intel
+            installer: mac-x64.dmg
+    name: Package ${{ matrix.installer }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - run: npm ci
+      - run: npm run build:${{ matrix.target }}
+      - name: Launch the packaged application
+        if: runner.os != 'Linux'
+        run: npm run test:package
+      - name: Launch with an isolated Linux credential store
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gnome-keyring
+          xvfb-run -a dbus-run-session -- bash -euc '
+            export XDG_RUNTIME_DIR="$(mktemp -d)"
+            export HOME="$(mktemp -d)"
+            eval "$(openssl rand -hex 20 | gnome-keyring-daemon --unlock --components=secrets)"
+            npm run test:package
+          '
+      - name: Inspect the installer
+        shell: bash
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          test -s "dist/OutreachMaxx-$version-${{ matrix.installer }}"
+      - name: Transfer the tagged installer
+        if: github.ref_type == 'tag' && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-${{ matrix.installer }}
+          path: dist/OutreachMaxx-*-${{ matrix.installer }}
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  release:
+    needs: package
+    if: >-
+      github.repository == 'jeremydevv/OutreachMaxx' &&
+      github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installer-*
+          path: installers
+          merge-multiple: true
+      - name: Validate and hash the complete installer set
+        run: node scripts/release.mjs
+      - name: Attest installer provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: installers/*
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          Download the installer for your operating system and processor. The Mac builds are ad hoc signed and have not been notarized. The Windows installer has no verified publisher signature. These systems may display a warning or prevent installation.
+
+          Compare the file's SHA-256 digest with **SHA256SUMS.txt**. To check its build provenance, run `gh attestation verify FILE --repo jeremydevv/OutreachMaxx`.
+
+          [Getting started](https://github.com/jeremydevv/OutreachMaxx#readme) · [Connections](https://outreachmaxx.org/connections) · [Report a problem](https://github.com/jeremydevv/OutreachMaxx/issues)
+          NOTES
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft "${flags[@]}" \
+            --title "OutreachMaxx ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" installers/*
+          gh release edit "$GITHUB_REF_NAME" --draft=false

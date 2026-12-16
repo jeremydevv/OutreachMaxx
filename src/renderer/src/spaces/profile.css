@@ -1,0 +1,367 @@
+.spaces-app {
+  & .ox-profile-page {
+    --body: 1080px;
+  }
+  & .ox-lines {
+    white-space: pre-wrap;
+  }
+  & .ox-profile-columns section > .ox-inline > .ox-control {
+    margin-left: auto;
+  }
+  & .ox-portrait {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 0 32px;
+    margin-bottom: 30px;
+    border-bottom: 1px solid var(--line);
+  }
+  & .ox-portrait .ox-avatar {
+    height: 72px;
+    width: 72px;
+    font-size: 23px;
+    background: linear-gradient(142deg, light-dark(#e2efff, #213759), light-dark(#d3e2ff, #213759));
+    color: var(--accent);
+    border: 3px solid var(--card);
+    box-shadow: var(--edge), var(--lift);
+  }
+  & .ox-portrait > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .ox-portrait p {
+    margin-top: 4px;
+  }
+  & .ox-profile-columns {
+    display: grid;
+    gap: clamp(32px, 4vw, 72px);
+    grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr);
+    align-items: start;
+  }
+  & .ox-profile-columns section + section {
+    border-top: 1px solid var(--line);
+    margin-top: 24px;
+    padding-top: 24px;
+  }
+  & .ox-profile-columns h2 {
+    font-size: 19px;
+  }
+  & .ox-profile-columns p {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    margin-top: 10px;
+  }
+  & .ox-school-record {
+    display: flex;
+    gap: 15px;
+    align-items: flex-start;
+    padding: 19px 0 2px;
+  }
+  & .ox-school-record + .ox-school-record {
+    margin-top: 15px;
+    border-top: 1px solid var(--line);
+  }
+  & .ox-school-record .ox-disclosure {
+    margin: 10px 0;
+  }
+  & .ox-school-record .ox-disclosure > button {
+    padding: 8px 12px;
+  }
+  & .ox-school-record .ox-disclosure p {
+    margin: 0;
+  }
+  & .ox-school-record > div:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+  & .ox-school-symbol,
+  & .ox-profile-spark {
+    display: grid;
+    place-items: center;
+    color: light-dark(#3055a3, #91bbff);
+    border-radius: 13px;
+    width: 42px;
+    height: 42px;
+    background: light-dark(#eef4ff, #213759);
+    flex: none;
+  }
+  & .ox-school-record:nth-of-type(3) .ox-school-symbol {
+    background: light-dark(#f2eeff, #342c52);
+    color: light-dark(#684cb3, #c8b5ff);
+  }
+  & .ox-school-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  & .ox-school-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 3px;
+    overflow-wrap: anywhere;
+  }
+  & .ox-school-heading strong {
+    font-size: 16px;
+  }
+  & .ox-school-heading .ox-badge {
+    padding: 2px 7px;
+    font-size: 12px;
+  }
+  & .ox-school-record small {
+    font-size: 14px;
+  }
+  & .ox-school-record .ox-school-source {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    margin-top: 11px;
+  }
+  & .ox-school-record .ox-link {
+    font-size: 13px;
+    margin-top: 5px;
+  }
+  & .ox-pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 12px;
+  }
+  & .ox-pills .ox-badge {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  & .ox-personalize {
+    padding: 20px;
+    background: linear-gradient(135deg, #eef5ff, #f5f8ff 55%, #eaf4fe);
+    border-radius: 22px;
+    box-shadow: var(--rim);
+  }
+  & .ox-personalize .ox-inline {
+    gap: 10px;
+  }
+  & .ox-personalize .ox-inline h2 {
+    font-size: 17px;
+  }
+  & .ox-profile-spark {
+    width: 32px;
+    height: 32px;
+    background: var(--card);
+    box-shadow: var(--edge);
+    color: var(--accent);
+    border-radius: 10px;
+  }
+  & .ox-personalize > p {
+    font-size: 14px;
+  }
+  & .ox-personalize .ox-link {
+    margin-top: 8px;
+  }
+  & .ox-copy-preview {
+    margin-top: 16px;
+    border-radius: 15px;
+    background: var(--card);
+    box-shadow: var(--edge);
+    padding: 16px;
+  }
+  & .ox-copy-preview p {
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.55;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+  }
+  & .ox-source-word {
+    display: inline;
+    text-decoration: underline;
+    text-decoration-color: #628ffa;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: auto;
+    border-radius: 3px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  & .ox-source-word[data-field='school'],
+  & .ox-source-word[data-field='courses'] {
+    text-decoration-color: #24a18a;
+  }
+  & .ox-source-word[data-field='projects'],
+  & .ox-source-word[data-field='awards'] {
+    text-decoration-color: #a487ee;
+  }
+  & .ox-source-word:is(:hover, :focus-visible) {
+    background: var(--selected);
+    color: var(--accent);
+  }
+  & .ox-highlight-list label:focus-within,
+  & .ox-source-name:focus {
+    background: var(--selected);
+    border-radius: 10px;
+  }
+  & .ox-source-name {
+    display: flex;
+    gap: 13px;
+    align-items: center;
+    padding: 9px 3px;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  & .ox-source-name .push {
+    flex: none;
+  }
+  & .ox-highlights {
+    width: 852px;
+  }
+  & .ox-personalization-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+    margin-top: 20px;
+  }
+  & .ox-personalization-grid > * {
+    min-width: 0;
+  }
+  & .ox-preview-for {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  & .ox-preview-for .ox-choice {
+    width: 100%;
+  }
+  & .ox-highlights .ox-caption {
+    overflow-wrap: anywhere;
+    min-height: 2.8em;
+  }
+  @media (max-width: 790px) {
+    & .ox-personalization-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  & .ox-highlights .ox-modal-heading {
+    margin-bottom: 10px;
+  }
+  & .ox-highlights .ox-copy-preview {
+    background: var(--soft);
+    box-shadow: none;
+    max-height: 50vh;
+    margin-top: 0;
+    overflow: auto;
+  }
+  & .ox-highlight-list {
+    margin-top: 0;
+    max-height: 50vh;
+    overflow: auto;
+  }
+  & .ox-highlight-list label {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 10px 2px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  & .ox-highlight-list input {
+    margin-top: 3px;
+  }
+  & .ox-highlight-list label + label {
+    border-top: 1px solid var(--line);
+  }
+  & .ox-highlight-list small {
+    margin-top: 2px;
+  }
+  & .ox-edit-school,
+  & .ox-edit-profile {
+    width: 680px;
+    scroll-padding-block: 30px 88px;
+  }
+  & .ox-profile-fields {
+    display: grid;
+    gap: 17px;
+  }
+  & .ox-profile-fields textarea {
+    font-size: 15px;
+    min-height: 60px;
+    max-height: 165px;
+  }
+  & .ox-profile-fields .ox-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  & .ox-profile-fields .ox-pair.ox-school-name {
+    grid-template-columns: minmax(0, 1.7fr) minmax(168px, 1fr);
+  }
+  & .ox-school-years,
+  & .ox-grades {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 108px 134px;
+    gap: 14px;
+  }
+  & .ox-grades {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(165px, 1.4fr);
+  }
+  & .ox-edit-profile .ox-modal-inner {
+    padding: 28px 0 0;
+  }
+  & .ox-edit-profile :is(.ox-modal-heading, .ox-profile-fields, form > [role='alert']) {
+    margin-inline: 30px;
+  }
+  & .ox-edit-profile .ox-modal-foot {
+    position: sticky;
+    bottom: 0;
+    background: var(--glass-fill);
+    backdrop-filter: var(--blur);
+    padding: 16px 30px;
+    margin: 20px 0 0;
+    z-index: 1;
+  }
+  & .ox-edit-profile [role='alert'],
+  & .ox-edit-school [role='alert'] {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 1180px) {
+  .spaces-app {
+    & .ox-profile-page {
+      --gutter: 26px;
+    }
+    & .ox-profile-columns {
+      gap: 24px;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+    }
+    & .ox-school-record {
+      gap: 10px;
+    }
+    & .ox-school-actions {
+      margin-left: -6px;
+    }
+    & .ox-personalize {
+      padding: 16px;
+    }
+  }
+}
+@media (max-height: 810px) {
+  .spaces-app {
+    & .ox-profile-fields {
+      gap: 12px;
+    }
+    & .ox-lines {
+      white-space: pre-wrap;
+    }
+    & .ox-profile-columns section > .ox-inline > .ox-control {
+      margin-left: auto;
+    }
+    & .ox-portrait {
+      margin-bottom: 20px;
+      padding: 4px 0 22px;
+    }
+    & .ox-highlight-list {
+      max-height: 30vh;
+    }
+  }
+}

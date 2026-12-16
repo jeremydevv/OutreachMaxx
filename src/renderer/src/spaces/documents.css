@@ -1,0 +1,216 @@
+.spaces-app {
+  & .ox-documents {
+    width: 560px;
+  }
+  & .ox-documents.is-review {
+    width: 700px;
+  }
+  & .ox-documents .ox-modal-heading {
+    margin-bottom: 14px;
+  }
+  & .ox-documents p {
+    max-width: 47ch;
+  }
+  & .ox-documents .ox-drop {
+    margin: 22px 0 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    color: var(--accent);
+    background: linear-gradient(light-dark(#f8fbff, #1c283b), light-dark(#f0f5ff, #1c283b));
+    border: 1px dashed light-dark(#9dbbf3, #314367);
+    border-radius: 19px;
+    padding: 34px 12px;
+    gap: 6px;
+  }
+  & .ox-drop[data-drag='true'],
+  & .ox-drop:hover {
+    background: var(--selected);
+    border-color: var(--accent);
+  }
+  & .ox-file-mark {
+    background: var(--card);
+    box-shadow: var(--edge), var(--lift);
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 7px;
+  }
+  & .ox-local,
+  & .ox-doc-title,
+  & .ox-import-target {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  & .ox-local {
+    color: var(--tint);
+    font-size: 13px;
+  }
+  & .ox-doc-focus {
+    outline: none;
+  }
+  & .ox-doc-title {
+    padding-block: 0 14px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  & .ox-doc-title strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 520;
+  }
+  & .ox-doc-title small {
+    flex: none;
+  }
+  & .ox-import-target {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    gap: 25px;
+    font-size: 14px;
+    font-weight: 530;
+  }
+  & .ox-import-target .ox-choice {
+    flex: 1;
+  }
+  & .ox-import-intro {
+    padding: 18px 0 12px;
+  }
+  & .ox-import-intro small {
+    margin-top: 3px;
+  }
+  & .ox-findings {
+    overflow: auto;
+    max-height: min(480px, 100dvh - 400px);
+    min-height: 50px;
+    margin-inline: -9px;
+    overscroll-behavior: contain;
+    scroll-padding-block: 16px;
+  }
+  & .ox-finding {
+    border-radius: 12px;
+    padding: 10px 8px;
+  }
+  & .ox-finding[data-open='true'],
+  & .ox-finding:hover {
+    background: var(--soft);
+  }
+  & .ox-finding-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .ox-finding-line label {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 18px 27% 1fr;
+    gap: 12px;
+    font-size: 14px;
+    align-items: start;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  & .ox-finding-line input[type='checkbox'] {
+    margin-top: 2px;
+  }
+  & .ox-finding-line label > span:first-of-type {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 7px;
+    line-height: 1.35;
+  }
+  & .ox-compare {
+    display: grid;
+    gap: 8px;
+  }
+  & .ox-compare > span {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 10px;
+    color: var(--tint);
+  }
+  & .ox-compare small {
+    padding-top: 2px;
+    font-weight: 520;
+  }
+  & .ox-compare[data-replace='false'] > span:first-child,
+  & .ox-compare[data-replace='true'] > span:last-child {
+    color: var(--ink);
+  }
+  & .ox-compare[data-replace='true'] > span:last-child small {
+    color: var(--accent);
+  }
+  & .ox-finding-line label .ox-replace-copy {
+    color: light-dark(#855110, #ffd18a);
+  }
+  & .ox-finding-line label small {
+    flex-basis: 100%;
+    font-size: 12px;
+  }
+  & .ox-finding-line svg {
+    color: var(--tint);
+  }
+  & .ox-evidence {
+    padding: 12px 36px 5px 30px;
+  }
+  & .ox-evidence blockquote {
+    border-left: 2px solid var(--input-line);
+    padding-left: 12px;
+    margin: 6px 0 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+    font-size: 14px;
+    max-height: 115px;
+    overflow: auto;
+  }
+  & .ox-unchanged {
+    padding: 8px;
+  }
+  & .ox-unchanged .ox-disclosure-mark {
+    color: light-dark(#078169, #8fe2c6);
+    background: light-dark(#e0f4ee, #1e3e39);
+    box-shadow: none;
+  }
+  & .ox-unchanged dl {
+    margin: 0;
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  & .ox-unchanged dl div {
+    display: grid;
+    grid-template-columns: minmax(124px, 30%) 1fr;
+    gap: 14px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  & .ox-unchanged dt {
+    color: var(--tint);
+  }
+  & .ox-unchanged dd {
+    margin: 0;
+    font-weight: 500;
+  }
+  & .ox-documents .ox-modal-foot {
+    margin-top: 14px;
+    padding-top: 18px;
+  }
+  & .ox-documents [role='alert'] {
+    margin: 10px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spaces-app .ox-file-mark {
+    transition: transform var(--surface) var(--ease-out);
+  }
+  .spaces-app .ox-drop[data-drag='true'] .ox-file-mark {
+    transform: translateY(-4px) rotate(-4deg);
+  }
+}

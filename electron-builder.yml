@@ -1,0 +1,63 @@
+appId: org.outreachmaxx.desktop
+productName: OutreachMaxx
+directories:
+  buildResources: build
+files:
+  - out/main/**/*
+  - out/preload/**/*
+  - out/renderer/**/*
+  - resources/**/*
+  - package.json
+  - '!**/*.map'
+  - '!**/.env*'
+beforePack: scripts/stage-codex.mjs
+extraResources:
+  - from: THIRD_PARTY_NOTICES.md
+    to: licenses/THIRD_PARTY_NOTICES.md
+  - from: src/renderer/src/spaces/catalog/Hipo-LICENSE.txt
+    to: licenses/Hipo-LICENSE.txt
+  - from: .runtime/reach/${os}-${arch}
+    to: reach
+  - from: .runtime/codex
+    to: codex
+asarUnpack:
+  - resources/**
+win:
+  executableName: OutreachMaxx
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  artifactName: ${productName}-${version}-win-${arch}.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  extraResources:
+    - from: .runtime/inference/mac-${arch}
+      to: inference
+    - from: .runtime/vault
+      to: vault
+      filter:
+        - OutreachAppleAI
+        - OutreachDirectoryKey
+  identity: '-'
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  minimumSystemVersion: '13.0'
+dmg:
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+  category: Office
+  extraResources:
+    - from: .runtime/inference/linux-${arch}
+      to: inference
+appImage:
+  artifactName: ${productName}-${version}-linux-${arch}.${ext}
+npmRebuild: false
+publish: null

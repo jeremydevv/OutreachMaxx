@@ -1,0 +1,53 @@
+.research-papers {
+  font-size: 14px;
+  margin: 0 0 16px;
+  line-height: 1.5;
+  color: inherit;
+}
+.research-papers summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.research-papers p {
+  margin: 8px 0;
+}
+.research-papers ul {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.research-papers li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line, #dce5f2);
+}
+.research-papers li > div {
+  flex: 1 1 280px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.research-papers small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted, #526076);
+}
+.research-paper-url {
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+button.research-paper-copy {
+  color: var(--blue, #1757dd);
+  font: inherit;
+  font-size: 13px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 3px 0;
+  cursor: pointer;
+}
+button.research-paper-copy:hover {
+  text-decoration: underline;
+}

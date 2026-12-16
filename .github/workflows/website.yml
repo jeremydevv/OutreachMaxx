@@ -59,6 +59,7 @@ jobs:
       ready: ${{ steps.access.outputs.ready }}
     steps:
       - name: Check deployment configuration
+        working-directory: .
         id: access
         env:
           READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.D1_DATABASE_ID != '' && secrets.SITE_OPERATOR != '' }}

@@ -94,7 +94,13 @@ export interface StoredSpace {
   json: string
   files: string[]
 }
-export type SpaceSnapshot = { saved?: StoredSpace; mail: SpaceMail; ai: ProviderInfo }
+export type DirectoryAccess = 'search' | 'publish'
+export type SpaceSnapshot = {
+  saved?: StoredSpace
+  mail: SpaceMail
+  ai: ProviderInfo
+  sharedDirectory?: DirectoryAccess
+}
 export type SpaceIdentity = Pick<ReachRow, 'name' | 'org' | 'email' | 'role' | 'website'>
 export type Envelope = {
   id: string

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback, type Dispatch, type SetStateAction } from 'react'
-import type { ProviderInfo, SpaceMail } from '../../../preload/spaces'
+import type { DirectoryAccess, ProviderInfo, SpaceMail } from '../../../preload/spaces'
 import type { Workspace, Contact, Space, Draft } from './model'
 import {
   connected,
@@ -20,11 +20,13 @@ export interface LiveSession {
   revision: number
   mail: SpaceMail
   ai: ProviderInfo
+  sharedDirectory?: DirectoryAccess
 }
 type DraftTask = { total: number; done: number; label: string }
 export interface LiveControls {
   mail: SpaceMail
   ai: ProviderInfo
+  sharedDirectory?: DirectoryAccess
   localPending?: string
   modelError?: { id: string; message: string }
   setModel: (id: string, remove?: boolean) => Promise<boolean>
@@ -295,6 +297,7 @@ export function useConnected(
   return {
     mail,
     ai,
+    sharedDirectory: session?.sharedDirectory,
     localPending,
     modelError,
     setModel,

@@ -565,12 +565,12 @@ export function Reach(): React.JSX.Element {
     <main className="ox-page ox-reach" data-first={first} aria-label="Reach">
       <div className="ox-page-title">
         <h1>{first ? 'Let’s start reaching' : 'Reach'}</h1>
-        {live && space.goal === 'Research' && (
+        {live?.sharedDirectory && space.goal === 'Research' && (
           <Action size="small" className="push" icon="contacts" onClick={() => share(true)}>
             Shared directory
           </Action>
         )}
-        {live && sharing && <SharedDirectory close={() => share(false)} />}
+        {live?.sharedDirectory && sharing && <SharedDirectory close={() => share(false)} />}
       </div>
       <div className="ox-launch" ref={compose}>
         <div className="ox-target">

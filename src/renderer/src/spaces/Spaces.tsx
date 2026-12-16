@@ -135,7 +135,8 @@ export function Spaces(): React.JSX.Element {
             ...data,
             revision: snapshot.saved?.revision || 0,
             mail: snapshot.mail,
-            ai: snapshot.ai
+            ai: snapshot.ai,
+            sharedDirectory: snapshot.sharedDirectory
           })
       })
       .catch((err) => {

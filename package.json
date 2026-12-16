@@ -1,6 +1,6 @@
 {
   "name": "outreachmaxx",
-  "version": "0.3.23-beta.1",
+  "version": "0.3.23-beta.2",
   "description": "Find people, review individual emails and track replies in separate workspaces.",
   "main": "./out/main/index.js",
   "author": "OutreachMaxx contributors",

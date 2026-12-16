@@ -310,7 +310,7 @@ export function Settings(): React.JSX.Element {
           </div>
         </div>
       )}
-      {live && (
+      {live?.sharedDirectory && (
         <div className="ox-setting-section">
           <div>
             <h2>Shared directory</h2>
@@ -326,7 +326,7 @@ export function Settings(): React.JSX.Element {
           </div>
         </div>
       )}
-      {live && directory && <SharedDirectory manage close={() => manage(false)} />}
+      {live?.sharedDirectory && directory && <SharedDirectory manage close={() => manage(false)} />}
       {connecting && live && <MailConnector live={live} close={() => setConnecting(false)} />}
       {disconnect && affected && (
         <Modal

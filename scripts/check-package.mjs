@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync
+} from 'node:fs'
+import { join, resolve, sep } from 'node:path'
 import { tmpdir } from 'node:os'
 import { listPackage, extractFile } from '@electron/asar'
 import { _electron } from 'playwright'
@@ -112,10 +120,15 @@ if (!process.argv.includes('--archive-only')) {
     const page = await desktop.firstWindow({ timeout: 30000 })
     const state = await desktop.evaluate(({ app }) => ({
       packaged: app.isPackaged,
+      profile: app.getPath('userData'),
       name: app.getName(),
       version: app.getVersion()
     }))
     assert.equal(state.packaged, true)
+    assert.ok(
+      realpathSync(state.profile).startsWith(realpathSync(dir) + sep),
+      'Expected an isolated desktop profile'
+    )
     assert.equal(state.version, pkg.version)
     const dev = process.env.OUTREACH_BUILD_CHANNEL === 'development'
     assert.equal(state.name, dev ? 'OutreachMaxx Development' : 'OutreachMaxx Desktop')
@@ -136,6 +149,39 @@ if (!process.argv.includes('--archive-only')) {
       }
       await page.getByRole('button', { name: 'Continue locally', exact: true }).click()
       await page.getByRole('heading', { name: 'AI assistance' }).waitFor({ timeout: 25000 })
+      const access = await page.evaluate(
+        async () => (await window.outreachmaxx.spaces.load()).sharedDirectory
+      )
+      assert.equal(access, dev ? (mac ? 'publish' : 'search') : undefined)
+      if (!dev)
+        await assert.rejects(
+          page.evaluate(() => window.outreachmaxx.spaces.directory({ action: 'mine' })),
+          /The shared directory is unavailable/
+        )
+
+      // Complete local setup without an account, a model, or a network search.
+      await page.getByRole('button', { name: 'Continue without AI', exact: true }).click()
+      await page.getByRole('button', { name: 'Set up email later', exact: true }).click()
+      await page.getByLabel('Full name', { exact: true }).fill('Jordan Reed')
+      await page.getByRole('button', { name: 'Continue', exact: true }).click()
+      await page.getByRole('button', { name: 'Add later', exact: true }).click()
+      await page.getByLabel('Space name', { exact: true }).fill('Research')
+      const topics = page.getByLabel('Research topics', { exact: true })
+      await topics.fill('Memory')
+      await topics.press('Enter')
+      await page.getByRole('button', { name: 'Create Space', exact: true }).click()
+      await page.getByRole('button', { name: 'Search directories', exact: true }).waitFor()
+      assert.equal(
+        await page.getByRole('button', { name: 'Shared directory', exact: true }).count(),
+        dev ? 1 : 0
+      )
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
+      await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor()
+      assert.equal(
+        await page.getByRole('button', { name: 'Manage contributions', exact: true }).count(),
+        dev ? 1 : 0
+      )
+      console.log('Verified local setup, faculty search controls and directory access')
     }
     console.log('Packaged desktop launch verified for', state.name)
   } finally {

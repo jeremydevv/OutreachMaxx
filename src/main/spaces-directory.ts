@@ -1,11 +1,22 @@
 import { createHash } from 'node:crypto'
-import { directoryDevice } from './directory-device'
-import { accountOrigin } from './browser-handoff'
+import { canSignDirectory, directoryDevice } from './directory-device'
+import { accountOrigin, developmentBuild } from './browser-handoff'
 import { readCredentials } from './credentials'
 import { publicSource, text, emailAddress } from './outreach-domain'
 import { withSpaceStore } from './desk-service'
 import { evidenceFor } from './spaces-store'
-import type { DirectoryAction, DirectoryResult, DirectoryItem } from '../preload/spaces'
+import type {
+  DirectoryAccess,
+  DirectoryAction,
+  DirectoryResult,
+  DirectoryItem
+} from '../preload/spaces'
+
+// Only the development service has storage and moderation for shared profiles.
+export function directoryAccess(): DirectoryAccess | undefined {
+  if (!developmentBuild()) return
+  return canSignDirectory() ? 'publish' : 'search'
+}
 
 function academic(value: string): string {
   const url = new URL(publicSource(value))
@@ -16,6 +27,10 @@ function academic(value: string): string {
 export async function sharedDirectory(input: DirectoryAction): Promise<DirectoryResult> {
   if (!input || !['mine', 'publish', 'search', 'withdraw'].includes(input.action))
     throw Error('Choose a directory action.')
+  const access = directoryAccess()
+  if (!access) throw Error('The shared directory is unavailable.')
+  if (input.action === 'publish' && access !== 'publish')
+    throw Error('Sharing requires a hardware-backed signing key.')
   const { account } = await readCredentials()
   const origin = accountOrigin()
   if (!account || account.origin !== origin || account.expires * 1000 <= Date.now())

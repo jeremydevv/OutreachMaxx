@@ -110,11 +110,12 @@ await build({
     }
   ]
 })
+// X11 needs a mapped window for Chromium to capture frames under Xvfb.
 await writeFile(
   join(dir, 'launch.cjs'),
   'const {app}=require("electron");app.setPath("appData",' +
     JSON.stringify(join(dir, 'data')) +
-    ');app.on("browser-window-created",(_,w)=>{w.webContents.setBackgroundThrottling(false);w.show=()=>{}});require("./main/index.cjs")'
+    ');app.on("browser-window-created",(_,w)=>{w.webContents.setBackgroundThrottling(false);if(process.platform!=="linux")w.show=()=>{}});require("./main/index.cjs")'
 )
 // Route test directory requests to an
 // ephemeral local Worker. The production app has no URL override.
@@ -208,7 +209,7 @@ async function snap(name) {
     () =>
       new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   )
-  await page.screenshot({ path: join(out, name + '.png'), animations: 'disabled' })
+  await page.screenshot({ path: join(out, name + '.png'), animations: 'disabled', timeout: 15000 })
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   assert.ok(overflow <= 1, 'overflow ' + name + ' ' + overflow)
   console.log('Checked ' + name)

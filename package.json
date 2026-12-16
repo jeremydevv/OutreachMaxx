@@ -89,6 +89,8 @@
   "overrides": {
     "tar@7": "^8.1.9",
     "semver@7": "^7.8.6",
-    "minimatch@9 || 10 || 11": "^11.0.13"
+    "minimatch@9 || 10 || 11": "^11.0.13",
+    "@electron/asar": "$@electron/asar",
+    "glob": "14.0.9"
   }
 }

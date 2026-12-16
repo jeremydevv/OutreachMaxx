@@ -745,7 +745,11 @@ try {
   const suggestion = (name) => page.getByRole('option', { name }).first()
   await suggestion(/Wharton High School.*Tampa/).waitFor()
   await snap('16b-school')
-  await suggestion(/Wharton High School.*Tampa/).click()
+  await controls(page).combo('School or organization').press('Enter')
+  assert.equal(
+    await controls(page).combo('School or organization').inputValue(),
+    'Wharton High School'
+  )
   assert.match(await controls(page).combo('Your level').innerText(), /High school/)
   await controls(page).combo('Program or major').fill('Bioengin')
   await suggestion(/Bioengineering and Biomedical Engineering/).click()

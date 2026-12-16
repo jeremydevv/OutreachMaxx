@@ -257,6 +257,16 @@ function TermEditor(
     } else if ((e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) && active >= 0) {
       if (e.key === 'Enter') action()
       pick(matches[active])
+    } else if (single && open && e.key === 'Enter' && key) {
+      // A unique school alias or program code can be committed from the
+      // keyboard. Leave free text and ambiguous place names to the user.
+      const exact = matches.filter((m) => keyOf(m.value) === key)
+      const aliases = matches.filter((m) => m.rank === 1)
+      const options = exact.length ? exact : aliases
+      if (options.length === 1) {
+        action()
+        pick(options[0])
+      }
     } else if (!single && [',', ';', 'Enter'].includes(e.key) && (query || e.key !== 'Enter')) {
       action()
       // Enter completes a unique prefix. A comma always keeps the literal phrase.

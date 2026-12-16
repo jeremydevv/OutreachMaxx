@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
 
 // Exercise the actual worker adapters with synthetic public records and zero network I/O.
@@ -46,6 +47,28 @@ const filters = {
   allTerms: true
 }
 const query = researchQuery(space, filters)
+test('Reach suggestions can be used as a single keyword, role, location or institution', () => {
+  for (const name of [
+    'topics',
+    'skills',
+    'roles',
+    'institutions',
+    'regions',
+    'cities',
+    'more-cities',
+    'smaller-cities'
+  ]) {
+    const url = new URL('../src/renderer/src/spaces/catalog/' + name + '.tsv', import.meta.url)
+    const rows = readFileSync(url, 'utf8').trimEnd().split(/\r?\n/)
+    assert.ok(rows.length >= 1000, name)
+    for (const row of rows) {
+      const value = row.split('\t')[0]
+      if (!value || /@|:\/\/|www\.|[,;]|duplicate of/i.test(value))
+        assert.fail('Unusable ' + name + ' suggestion: ' + value)
+    }
+  }
+})
+
 test('Research batch topics and universities replace conflicting saved defaults, explicit constraints still apply', () => {
   const saved = {
     ...space,

@@ -105,7 +105,9 @@ def skills():
     rows = onet('software_skills')
     for field in ['element_name', 'workplace_example']:
         for name, _ in Counter(row[field] for row in rows).most_common():
-            yield name, '', ''
+            # A Reach keyword cannot contain an address or link marker.
+            if not re.search(r'@|://|www\.', name, re.I):
+                yield name, '', ''
 
 
 def school_rows():

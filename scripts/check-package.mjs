@@ -82,7 +82,17 @@ if (!process.argv.includes('--archive-only')) {
   for (const variable of [
     'PATH',
     'SystemRoot',
+    'SystemDrive',
     'WINDIR',
+    'ComSpec',
+    'PATHEXT',
+    'ProgramFiles',
+    'ProgramFiles(x86)',
+    'ProgramData',
+    'PROCESSOR_ARCHITECTURE',
+    'OS',
+    'USERNAME',
+    'USERDOMAIN',
     'TMPDIR',
     'TMP',
     'TEMP',
@@ -96,6 +106,9 @@ if (!process.argv.includes('--archive-only')) {
   ]) {
     if (process.env[variable]) env[variable] = process.env[variable]
   }
+  // A GUI executable on Windows needs stderr logging for Playwright to
+  // discover the DevTools endpoint. Keep this scoped to the test process.
+  if (win) env.ELECTRON_ENABLE_LOGGING = '1'
   let desktop
   try {
     desktop = await _electron.launch({
@@ -105,6 +118,7 @@ if (!process.argv.includes('--archive-only')) {
         '--user-data-dir=' + dir,
         '--no-first-run',
         ...(mac ? ['--use-mock-keychain'] : []),
+        ...(win ? ['--disable-gpu'] : []),
         ...(process.platform === 'linux' ? ['--ozone-platform=x11', '--disable-gpu'] : [])
       ],
       timeout: 40000

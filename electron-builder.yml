@@ -58,6 +58,6 @@ linux:
     - from: .runtime/inference/linux-${arch}
       to: inference
 appImage:
-  artifactName: ${productName}-${version}-linux-${arch}.${ext}
+  artifactName: ${productName}-${version}-linux-x64.${ext}
 npmRebuild: false
 publish: null

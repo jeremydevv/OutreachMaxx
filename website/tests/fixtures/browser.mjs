@@ -105,14 +105,10 @@ export async function browserFixture(
         body = await readFile(path)
         result['content-type'] = mime[extname(path)] || 'application/octet-stream'
       } else body = Buffer.from(await response.arrayBuffer())
-      // WebKit's Playwright transport cannot fulfill a 3xx response. The
-      // workerd suite asserts the actual 302/303 and exact Location values.
-      if (
-        process.env.BROWSER === 'webkit' &&
-        result.location &&
-        response.status >= 300 &&
-        response.status < 400
-      ) {
+      // Playwright does not consistently intercept a redirect's second request
+      // in WebKit or Chromium's headless shell. Use a new browser navigation
+      // for each hop. The Worker tests assert the real status and Location.
+      if (result.location && response.status >= 300 && response.status < 400) {
         const location = new URL(result.location, url)
         assert.ok([origin, 'https://accounts.google.com'].includes(location.origin))
         delete result.location

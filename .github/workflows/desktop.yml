@@ -2,11 +2,11 @@ name: Desktop
 
 on:
   pull_request:
-    paths-ignore: ['website/**', '**.md']
+    paths-ignore: ['website/**', '.github/workflows/website.yml', '**.md']
   push:
     branches: [main, development]
     tags: ['v*']
-    paths-ignore: ['website/**', '**.md']
+    paths-ignore: ['website/**', '.github/workflows/website.yml', '**.md']
   workflow_dispatch:
 
 permissions:
@@ -39,13 +39,13 @@ jobs:
       - run: node scripts/check-public.mjs
       - run: npm ci
       - run: npm --prefix website ci
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm test
-      - run: npm run test:reach
       - run: npm run build
       - name: Desktop, account and directory workflows
-        run: xvfb-run -a --server-args="-screen 0 1920x1080x24" npm run test:directory
+        run: xvfb-run -a --server-args="-screen 0 1920x1200x24" npm run test:directory
+      - run: npm run test:reach
       - name: Validate release tag
         if: github.ref_type == 'tag'
         run: |
@@ -53,7 +53,6 @@ jobs:
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
 
   package:
-    needs: check
     if: github.event_name != 'pull_request'
     strategy:
       fail-fast: false
@@ -118,7 +117,7 @@ jobs:
           compression-level: 0
 
   release:
-    needs: package
+    needs: [check, package]
     if: >-
       github.repository == 'jeremydevv/OutreachMaxx' &&
       github.event_name == 'push' && github.ref_type == 'tag'

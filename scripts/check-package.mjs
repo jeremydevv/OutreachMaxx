@@ -99,7 +99,12 @@ if (!process.argv.includes('--archive-only')) {
     desktop = await _electron.launch({
       executablePath: binary,
       env,
-      args: ['--user-data-dir=' + dir, '--no-first-run', ...(mac ? ['--use-mock-keychain'] : [])],
+      args: [
+        '--user-data-dir=' + dir,
+        '--no-first-run',
+        ...(mac ? ['--use-mock-keychain'] : []),
+        ...(process.platform === 'linux' ? ['--ozone-platform=x11', '--disable-gpu'] : [])
+      ],
       timeout: 40000
     })
     const page = await desktop.firstWindow({ timeout: 30000 })

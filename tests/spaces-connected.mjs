@@ -180,7 +180,10 @@ const wait = async (test, description) => {
 const boot = async () => {
   app = await _electron.launch({
     executablePath: require('electron'),
-    args: [join(dir, 'launch.cjs')],
+    args: [
+      ...(process.platform === 'linux' ? ['--ozone-platform=x11', '--disable-gpu'] : []),
+      join(dir, 'launch.cjs')
+    ],
     env: {
       ...process.env,
       OUTREACH_GMAIL_CLIENT_ID: '',
@@ -192,8 +195,9 @@ const boot = async () => {
     timeout: 30000
   })
   page = await app.firstWindow()
-  page.setDefaultTimeout(4800)
+  page.setDefaultTimeout(process.env.CI ? 15000 : 4800)
   page.on('pageerror', (e) => errors.push(e.message))
+  if (process.platform === 'linux') await page.bringToFront()
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await button('Continue locally').waitFor()
@@ -498,6 +502,7 @@ try {
   await click('Dark')
   await page.setViewportSize({ width: 1120, height: 760 })
   await snap('11-compact')
+  if (process.platform === 'linux') await page.bringToFront()
   await page.setViewportSize({ width: 1920, height: 1080 })
   await click(/^Inbox/)
   await click('Reply')
@@ -641,6 +646,15 @@ try {
   console.error('Connected failure', e.message, e.stack?.split('\n').slice(0, 4).join('\n'))
   if (page && !page.isClosed()) {
     console.error('Renderer errors', errors)
+    console.error(
+      'Window',
+      await page.evaluate(() => ({
+        visibility: document.visibilityState,
+        focused: document.hasFocus(),
+        width: innerWidth,
+        height: innerHeight
+      }))
+    )
     console.error((await page.locator('body').innerText()).slice(-1200))
     await page.screenshot({ path: join(out, 'failed.png') }).catch(() => {})
   }

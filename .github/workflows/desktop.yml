@@ -88,8 +88,16 @@ jobs:
       - run: npm ci
       - run: npm run build:${{ matrix.target }}
       - name: Launch the packaged application
-        if: runner.os != 'Linux'
+        if: runner.os == 'macOS'
         run: npm run test:package
+      - name: Inspect the Windows archive
+        if: runner.os == 'Windows'
+        run: npm run test:package -- --archive-only
+      - name: Verify the native Windows setup screen
+        if: runner.os == 'Windows'
+        shell: powershell
+        timeout-minutes: 3
+        run: ./scripts/check-windows.ps1
       - name: Launch with an isolated Linux credential store
         if: runner.os == 'Linux'
         run: |

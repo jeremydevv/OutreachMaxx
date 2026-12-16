@@ -5,7 +5,6 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { listPackage, extractFile } from '@electron/asar'
 import { _electron } from 'playwright'
-import { launchPackaged } from './launch-packaged.mjs'
 
 const mac = process.platform === 'darwin'
 const win = process.platform === 'win32'
@@ -83,17 +82,7 @@ if (!process.argv.includes('--archive-only')) {
   for (const variable of [
     'PATH',
     'SystemRoot',
-    'SystemDrive',
     'WINDIR',
-    'ComSpec',
-    'PATHEXT',
-    'ProgramFiles',
-    'ProgramFiles(x86)',
-    'ProgramData',
-    'PROCESSOR_ARCHITECTURE',
-    'OS',
-    'USERNAME',
-    'USERDOMAIN',
     'TMPDIR',
     'TMP',
     'TEMP',
@@ -107,41 +96,29 @@ if (!process.argv.includes('--archive-only')) {
   ]) {
     if (process.env[variable]) env[variable] = process.env[variable]
   }
-  const args = [
-    '--user-data-dir=' + dir,
-    '--no-first-run',
-    ...(mac ? ['--use-mock-keychain'] : []),
-    ...(win ? ['--disable-gpu'] : []),
-    ...(process.platform === 'linux' ? ['--ozone-platform=x11', '--disable-gpu'] : [])
-  ]
-  const dev = process.env.OUTREACH_BUILD_CHANNEL === 'development'
-  const profile = dev ? 'OutreachMaxx Development' : 'OutreachMaxx Desktop'
   let desktop
   try {
-    let page
-    if (win || (mac && process.argv.includes('--direct'))) {
-      desktop = await launchPackaged(binary, env, args, asar)
-      page = desktop.page
-      if (win) {
-        const roots = [dir]
-        if (process.env.GITHUB_ACTIONS === 'true') roots.push(process.env.APPDATA)
-        assert.ok(
-          roots.some((base) => base && existsSync(join(base, profile))),
-          'Unexpected profile'
-        )
-      }
-    } else {
-      desktop = await _electron.launch({ executablePath: binary, env, args, timeout: 40000 })
-      page = await desktop.firstWindow({ timeout: 30000 })
-      const state = await desktop.evaluate(({ app }) => ({
-        packaged: app.isPackaged,
-        name: app.getName(),
-        version: app.getVersion()
-      }))
-      assert.equal(state.packaged, true)
-      assert.equal(state.version, pkg.version)
-      assert.equal(state.name, profile)
-    }
+    desktop = await _electron.launch({
+      executablePath: binary,
+      env,
+      args: [
+        '--user-data-dir=' + dir,
+        '--no-first-run',
+        ...(mac ? ['--use-mock-keychain'] : []),
+        ...(process.platform === 'linux' ? ['--ozone-platform=x11', '--disable-gpu'] : [])
+      ],
+      timeout: 40000
+    })
+    const page = await desktop.firstWindow({ timeout: 30000 })
+    const state = await desktop.evaluate(({ app }) => ({
+      packaged: app.isPackaged,
+      name: app.getName(),
+      version: app.getVersion()
+    }))
+    assert.equal(state.packaged, true)
+    assert.equal(state.version, pkg.version)
+    const dev = process.env.OUTREACH_BUILD_CHANNEL === 'development'
+    assert.equal(state.name, dev ? 'OutreachMaxx Development' : 'OutreachMaxx Desktop')
     assert.equal(new URL(page.url()).protocol, 'file:')
     await page
       .getByRole('button', { name: 'Continue locally', exact: true })
@@ -160,7 +137,7 @@ if (!process.argv.includes('--archive-only')) {
       await page.getByRole('button', { name: 'Continue locally', exact: true }).click()
       await page.getByRole('heading', { name: 'AI assistance' }).waitFor({ timeout: 25000 })
     }
-    console.log('Packaged desktop launch verified for', profile)
+    console.log('Packaged desktop launch verified for', state.name)
   } finally {
     await desktop?.close()
     rmSync(dir, { recursive: true, force: true, maxRetries: 4 })

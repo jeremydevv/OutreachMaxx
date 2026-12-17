@@ -58,6 +58,11 @@ await build({
             )
           })
         )
+        b.onResolve({ filter: /^\.\/spaces-store$/ }, ({ importer }) =>
+          importer.endsWith('spaces-ipc.ts')
+            ? { path: join(root, 'tests/fixtures/review-store.mjs') }
+            : undefined
+        )
         b.onResolve({ filter: /^\.\/reach$/ }, () => ({ path: 'reach', namespace: 'synthetic' }))
         b.onResolve({ filter: /^node:https$/ }, (args) =>
           args.importer.endsWith('spaces-profile.ts')
@@ -182,6 +187,26 @@ const wait = async (test, description) => {
     await new Promise((resolve) => setTimeout(resolve, 75))
   } while (Date.now() < end)
   throw Error(description)
+}
+// Hold the real registration in the test host. This lets the user change a
+// selection while one review is pending, without relying on timing delays.
+const holdReview = () =>
+  app.evaluate(() => {
+    globalThis.pendingReview = { gate: Promise.withResolvers(), recipients: [], completed: [] }
+  })
+const waitForReview = () =>
+  wait(
+    () => app.evaluate(() => globalThis.pendingReview.recipients.length === 1),
+    'Missing review registration'
+  )
+const finishReview = async (name) => {
+  await app.evaluate(() => globalThis.pendingReview.gate.resolve())
+  await wait(() => button(name).isEnabled(), 'Replacement review was not ready')
+  return app.evaluate(() => {
+    const { recipients, completed } = globalThis.pendingReview
+    delete globalThis.pendingReview
+    return { recipients, completed }
+  })
 }
 const boot = async () => {
   app = await _electron.launch({
@@ -408,6 +433,14 @@ try {
   await click('Attach to 1 draft')
   await button('Remove attachment').waitFor()
   await label('Select all drafts').check()
+  await label('Search drafts').fill('Ari Widget')
+  assert.ok(await label('Select draft for Ari Widget').isChecked())
+  assert.equal(await label('Select draft for Bea Test').count(), 0)
+  await click('Clear search drafts')
+  assert.ok(await label('Select draft for Ari Widget').isChecked())
+  assert.ok(!(await label('Select draft for Bea Test').isChecked()))
+  await snap('06a-draft-selection')
+  await label('Select draft for Bea Test').check()
   await click('Review batch')
   await snap('07-review')
   await click('Edit')
@@ -415,8 +448,20 @@ try {
   await label('Email body').fill(
     'An edited question about the river sampling project. Could I help with field observations?'
   )
+  await holdReview()
   await click('Review batch')
-  await dialog().getByRole('checkbox').last().uncheck()
+  await waitForReview()
+  await label('Include Bea Test').uncheck()
+  await dialog().getByText('Checking selection…').waitFor()
+  await snap('07a-change')
+  assert.ok(await button('Send 1 email').isDisabled())
+  const reviews = await finishReview('Send 1 email')
+  assert.deepEqual(reviews.recipients, [
+    ['ari@fixture.edu', 'bea@fixture.edu'],
+    ['ari@fixture.edu']
+  ])
+  assert.deepEqual(reviews.completed, [2, 1])
+  assert.equal((await read()).sends, undefined)
   await click('Send 1 email')
   await wait(async () => !!(await read()).sends?.length, 'No fixture delivery')
   await wait(
@@ -426,6 +471,7 @@ try {
   const sent = (await read()).sends
   assert.equal(sent.length, 1)
   assert.equal(sent[0].account.email, 'school@example.test')
+  assert.equal(sent[0].draft.to, 'ari@fixture.edu')
   assert.match(sent[0].draft.body, /edited question/)
   assert.equal(sent[0].draft.attachments[0].name, 'Resume.txt')
   await click('Sent')
@@ -587,13 +633,33 @@ try {
   await click('Reply')
   assert.equal(await controls(page).combo('Sending account').isDisabled(), true)
   assert.match(await controls(page).combo('Sending account').innerText(), /school@example.test/)
-  await label('Email body').fill('Wednesday works well for me. Would 3 pm fit your schedule?')
+  const originalReply = 'Wednesday works well for me. Would 3 pm fit your schedule?'
+  await label('Email body').fill(originalReply)
+  await click('Review email')
+  await wait(() => button(/^Send (email|and next)$/).isEnabled(), 'Missing reply approval')
+  await change({ replyNumber: 2, replyBody: 'Could we make it Friday instead?' })
+  await page.evaluate(async () => {
+    await window.outreachmaxx.syncMail()
+  })
+  await dialog().getByRole('button', { name: 'Read reply' }).waitFor()
+  await dialog().getByText('New reply from Ari Widget').waitFor()
+  assert.equal(await dialog().getByRole('button', { name: /^Send/ }).count(), 0)
+  assert.equal((await read()).sends.length, 1)
+  await snap('11a-new-reply')
+  await click('Read reply')
+  await text(/Could we make it Friday/).waitFor()
+  await click('Open draft')
+  assert.equal(await label('Email body').inputValue(), originalReply)
+  const revisedReply = 'Friday works well for me. Would 3 pm fit your schedule?'
+  await label('Email body').fill(revisedReply)
   await click('Review email')
   await click(/^Send (email|and next)$/)
   await wait(async () => (await read()).sends?.length === 2, 'Reply not sent')
   const reply = (await read()).sends.at(-1)
   assert.equal(reply.account.id, before)
-  assert.equal(reply.draft.inReplyTo, '<reply-1@fixture>')
+  assert.equal(reply.draft.inReplyTo, '<reply-2@fixture>')
+  assert.equal(reply.draft.body, revisedReply)
+  console.log('A new reply paused review. Only the revised draft reached the latest message.')
   assert.equal(reply.draft.projectId, sent[0].draft.projectId)
   await app.evaluate(() => globalThis.activateSyntheticMember())
   await click('Reach')
@@ -700,10 +766,33 @@ try {
   } else await click('Back')
   await click('Close')
   await click(/^Drafts/)
+  await click('Attach file')
+  await click(/^Use profile résumé/)
+  await click('Attach to 1 draft')
+  await button('Remove attachment').waitFor()
   await change({ unconfirmed: true })
   await click('Review email')
-  await click(/^Send (email|and next)$/)
+  const sendSingle = /^Send (email|and next)$/
+  await wait(() => button(sendSingle).isEnabled(), 'Initial single review was not ready')
+  await dialog().getByText('Resume.txt', { exact: true }).waitFor()
+  await snap('12b-undo-ready')
+  await holdReview()
+  await dialog().getByRole('button', { name: 'Undo', exact: true }).click()
+  await waitForReview()
+  assert.equal(await dialog().getByText('Resume.txt', { exact: true }).count(), 0)
+  assert.ok(await button(sendSingle).isDisabled())
+  assert.equal((await read()).sends.length, 2)
+  await dialog().getByText('Checking email…').waitFor()
+  await snap('12b-undo-pending')
+  const updated = await finishReview(sendSingle)
+  assert.deepEqual(updated.recipients, [['bea@fixture.edu']])
+  assert.deepEqual(updated.completed, [1])
+  await click(sendSingle)
   await text(/Delivery is unconfirmed/).waitFor()
+  const afterUndo = (await read()).sends.at(-1).draft
+  assert.equal(afterUndo.to, 'bea@fixture.edu')
+  assert.deepEqual(afterUndo.attachments, [])
+  console.log('Undo invalidated the open review. The removed file was absent at delivery.')
   assert.equal(await label('Email body').getAttribute('readonly'), '')
   assert.equal(await label('Select all drafts').isDisabled(), true)
   assert.equal(await button('Review email').count(), 0)

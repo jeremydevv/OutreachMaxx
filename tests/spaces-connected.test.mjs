@@ -13,7 +13,7 @@ const { outputFiles } = await build({
       'export {profileURL,publishedDetails} from "./src/main/spaces-profile"',
       'export * from "./src/main/spaces-careers"',
       'export * from "./src/renderer/src/spaces/replySort"',
-      'export {reconcile,encodeWorkspace,restoreWorkspace} from "./src/renderer/src/spaces/connected"',
+      'export {reconcile,encodeWorkspace,restoreWorkspace,prepareReview,reviewContacts,envelope} from "./src/renderer/src/spaces/connected"',
       'export {draftFacts} from "./src/renderer/src/spaces/education"',
       'export {readFindings} from "./src/renderer/src/spaces/documentFacts"'
     ].join(';\n')
@@ -374,6 +374,110 @@ test('file references survive relaunch, share one copy across drafts and release
   reopened.profile.resume = sameFile
   await mod.saveWorkspace(await ui.encodeWorkspace(reopened, 3, api))
   assert.equal((await mod.readFile(fresh.files[0])).length, 7)
+})
+test('review follows edits in the original order and never substitutes a recipient or draft', () => {
+  const ari = {
+    id: 'ari',
+    email: 'ari@fixture.edu',
+    threadId: 'first',
+    draft: { deliveryId: 'one', body: 'Initial message', attachment: 'Resume.txt' }
+  }
+  const bea = { id: 'bea', email: 'bea@fixture.edu', draft: { deliveryId: 'two' } }
+  const opened = [ari, bea]
+  const changed = { ...ari, draft: { deliveryId: 'one', body: 'Edited message' } }
+  assert.equal(ui.reviewContacts(opened, [bea, ari, { id: 'unrelated' }]), opened)
+  assert.equal(ui.reviewContacts(opened, [bea, { ...ari, photo: 'new', notes: 'updated' }]), opened)
+  assert.notEqual(ui.reviewContacts(opened, [bea, { ...ari, verified: false }]), opened)
+  assert.notEqual(ui.reviewContacts(opened, [bea, { ...ari, org: 'Another lab' }]), opened)
+  const updated = ui.reviewContacts(opened, [bea, changed])
+  assert.deepEqual(updated, [changed, bea])
+  assert.equal(ui.reviewContacts(updated, [bea, { ...changed, photo: 'new' }]), updated)
+  assert.equal(ari.draft.attachment, 'Resume.txt')
+  assert.equal(ui.reviewContacts(opened, [bea]), undefined)
+  for (const edit of [
+    { draft: undefined },
+    { draft: { ...ari.draft, deliveryId: 'replacement' } },
+    { email: 'different@fixture.edu' },
+    { threadId: 'different' }
+  ])
+    assert.equal(ui.reviewContacts(opened, [bea, { ...ari, ...edit }]), undefined)
+})
+test('the delivery envelope cannot include a hidden file or a different address', async () => {
+  const { id, sender, subject, body, spaceId, spaceName, goal } = entry()
+  const space = { id: spaceId, name: spaceName, goal }
+  const draft = { deliveryId: id, sender, subject, body }
+  const contact = { ...person, draft, messages: [] }
+  const attachmentFile = new File(['Contents'], 'Resume.txt')
+  const api = { storeFile: async () => 'file-id' }
+  const create = (extra) => ui.envelope(space, { ...contact, draft: { ...draft, ...extra } }, api)
+  await assert.rejects(create({ attachmentFile }), /reattach/)
+  await assert.rejects(create({ attachment: 'Resume.txt' }), /reattach/)
+  await assert.rejects(create({ attachment: 'Letter.txt', attachmentFile }), /reattach/)
+  assert.equal((await create({})).attachment, undefined)
+  assert.equal(
+    (await create({ attachment: 'Resume.txt', attachmentFile })).attachment.name,
+    'Resume.txt'
+  )
+  await assert.rejects(
+    ui.envelope(
+      space,
+      { ...contact, email: 'other@fixture.edu', sourceIdentity: person, messages: [{}] },
+      api
+    ),
+    /recipient/
+  )
+})
+test('a slow superseded review cannot revoke the latest approval', async () => {
+  const { mod, fixture } = await context()
+  const original = entry()
+  const latest = { ...original, body: 'Only this latest message is approved.' }
+  const started = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  const calls = []
+  let firstToken
+  const api = {
+    async prepare(entries) {
+      calls.push(entries[0].body)
+      if (calls.length === 1) {
+        started.resolve()
+        await release.promise
+        const tokens = await mod.prepareMail(entries)
+        firstToken = tokens[0]
+        return tokens
+      }
+      return mod.prepareMail(entries)
+    }
+  }
+  let visible = true
+  const old = ui.prepareReview(api, [original], () => visible)
+  await started.promise
+  visible = false
+  const next = ui.prepareReview(api, [latest], () => true)
+  await Promise.resolve()
+  assert.deepEqual(calls, [original.body])
+  release.resolve()
+  assert.deepEqual(await old, [])
+  const [current] = await next
+  // An attachment from a closed dialog finished even later.
+  assert.deepEqual(await ui.prepareReview(api, [original], () => false), [])
+  assert.deepEqual(calls, [original.body, latest.body])
+  await assert.rejects(mod.deliverMail(firstToken), /Review/)
+  assert.equal(fixture.sends.length, 0)
+  assert.equal(await mod.deliverMail(current), 'sent')
+  await assert.rejects(mod.deliverMail(current), /Review/)
+  assert.equal(fixture.sends.length, 1)
+  const messages = (await mod.readMail()).messages
+  assert.equal(messages.find((m) => m.direction === 'outbound').body, latest.body)
+})
+test('a failed review does not block a new review or grant permission to send', async () => {
+  const { mod, fixture } = await context()
+  const api = { prepare: mod.prepareMail }
+  const item = entry()
+  const failed = ui.prepareReview(api, [item, item], () => true)
+  const retry = ui.prepareReview(api, [item], () => true)
+  await assert.rejects(failed, /different/)
+  assert.equal((await retry).length, 1)
+  assert.equal(fixture.sends.length, 0)
 })
 test('exact-review delivery rejects fake identities, edits to sources and unverified contacts', async () => {
   const { mod, fixture } = await context()

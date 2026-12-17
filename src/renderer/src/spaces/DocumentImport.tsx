@@ -393,6 +393,14 @@ function ReviewDocument({
                         value={r.value}
                         onChange={(v) => update(r.field, v)}
                       />
+                    ) : r.field === 'projects' ? (
+                      <textarea
+                        aria-label={'Edit ' + fieldLabels[r.field]}
+                        rows={4}
+                        maxLength={fieldLimits[r.field]}
+                        value={r.value}
+                        onChange={(e) => update(r.field, e.target.value)}
+                      />
                     ) : (
                       <input
                         aria-label={'Edit ' + fieldLabels[r.field]}

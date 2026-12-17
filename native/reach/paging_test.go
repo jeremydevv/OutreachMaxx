@@ -118,10 +118,71 @@ func TestResumeDoesNotSkipStoppedPages(t *testing.T) {
 		q.Seen = append(q.Seen, digest(r.Email))
 	}
 	rest := runFixture(t, context.Background(), q, db, testUniversity(log), nil)
-	if rest.final.Skipped != 2 || len(rest.rows) != 2 || rest.rows[0].Name != "Jordan "+lastName(2) {
+	if rest.final.Skipped != 2 || len(rest.rows) != 4 || rest.rows[0].Name != "Jordan "+lastName(2) || rest.rows[3].Name != "Jordan "+lastName(5) {
 		t.Fatalf("resume returned wrong page %+v", rest.final)
 	}
 }
+func TestDirectoryCanFindFirstResultAfterEmptyPages(t *testing.T) {
+	q := psychologyQuery(3)
+	log := &requestLog{}
+	got := runFixture(t, context.Background(), q, nil, func(r *http.Request) (*http.Response, error) {
+		log.log(r)
+		if r.URL.Query().Get("page") == "2" {
+			return markup(chicagoCard(4, "Memory"))
+		}
+		return markup(chicagoCard(1, "Sleep") + "<a rel=\"next\" href=\"?page=1\">Next</a>")
+	}, nil)
+	if len(got.rows) != 1 || got.rows[0].Name != "Jordan "+lastName(4) || got.final.PageReads != 3 {
+		t.Fatalf("stopped before reaching a match: %+v", got.final)
+	}
+	if academicTerms("CS, ML, computer science, HCI, AI") != "Computer science, Machine learning, Human computer interaction, Artificial intelligence" {
+		t.Fatal("abbreviations were not recognized as subjects")
+	}
+}
+
+func TestScopedSearchReachesLaterInterestsAndMatchesAcronyms(t *testing.T) {
+	q := Query{Topics: "Artificial intelligence", Institution: "Cornell University", Sources: faculty, Roles: "Professor", Limit: 5}
+	card := func(name, email, interests string) string {
+		return fmt.Sprintf(`<div class="directory-card"><div class="name">%s</div><div class="position-titles">Professor</div><a href="mailto:%s@cornell.edu">Email</a><div class="item--detail"><span class="item-content">%s</span></div></div>`, name, email, interests)
+	}
+	store, reopen := localStore(t)
+	rt := func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host != "www.cs.cornell.edu" {
+			t.Errorf("unexpected source %s", r.URL.Host)
+			return nil, errSource
+		}
+		if r.URL.Query().Get("page") != "5" {
+			return markup(card("Jordan Reed", "ai", "Software engineering") + `<a rel="next" href="?page=1">Next</a>`)
+		}
+		return markup(card("Mina Lake", "mlake", "AI") + card("Casey Adams", "cadams", "AI/ML systems") + card("Jordan Reed", "jreed", "Sustainable design"))
+	}
+	got := runFixture(t, context.Background(), q, store, rt, nil)
+	if got.final.PageReads != 6 || len(got.rows) != 2 || got.final.APIRequests != 0 || got.final.Department != "Computer science" {
+		t.Fatalf("missing interests on later pages %+v", got.final)
+	}
+	for _, row := range got.rows {
+		if row.Name == "Jordan Reed" || !strings.Contains(row.Evidence.Excerpt, "AI") || strings.Contains(row.Evidence.Excerpt, "Artificial intelligence") {
+			t.Fatal("lost verbatim evidence or matched another profile")
+		}
+	}
+	q.All, q.Keywords = true, "AI, ML"
+	both := runFixture(t, context.Background(), q, reopen(), rt, nil)
+	if len(both.rows) != 1 || both.rows[0].Name != "Casey Adams" || both.final.PageReads != 0 {
+		t.Fatalf("all-terms constraint or cached evidence lost %+v", both.final)
+	}
+}
+
+func TestInitialsDoNotExpandOutsideComputingResearch(t *testing.T) {
+	for _, l := range []lead{{Kind: "campus", Department: "Psychology"}, {Kind: "paper"}, {Kind: "lab"}} {
+		if researchText(l, "ML") != "ml" {
+			t.Fatal("used an ambiguous abbreviation outside computing")
+		}
+	}
+	if got := researchText(lead{Kind: "campus", Department: "Computer science"}, "Mail and HTML, 5 ml"); got != "mail and html 5 ml" {
+		t.Fatal("expanded a substring or lowercase unit")
+	}
+}
+
 func TestIndexContinuationAfterEmptyPages(t *testing.T) {
 	q := Query{Topics: "Water", Sources: faculty, Institution: "Example University", Roles: "Professor", Limit: 1}
 	db, _ := localStore(t)

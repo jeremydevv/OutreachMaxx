@@ -63,7 +63,7 @@ export async function authorizeRouter(
     const abort = (): void => finish(undefined, canceled)
     const timer = setTimeout(
       () => finish(undefined, 'OpenRouter sign-in timed out. Try again.'),
-      180_000
+      300_000
     )
     function finish(value?: string, message = failure): void {
       if (done) return

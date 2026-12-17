@@ -303,7 +303,7 @@
   }
 }
 
-.spaces-app .ox-directory {
+.spaces-app :is(.ox-directory, .ox-catalog) {
   & .ox-directory-signin {
     padding: 8px 0 4px;
   }
@@ -365,4 +365,97 @@
 }
 .spaces-app .ox-router .ox-link {
   font-size: 14px;
+}
+.spaces-app {
+  & .ox-router-modal {
+    width: 560px;
+  }
+  & .ox-router {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .ox-router-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    border-radius: 14px;
+    background: var(--soft);
+    padding: 4px;
+    & button {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 540;
+      border-radius: 10px;
+    }
+    & button[aria-pressed='true'] {
+      background: var(--card);
+      color: var(--accent);
+      box-shadow: var(--edge);
+    }
+    & small {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: inherit;
+    }
+  }
+  & .ox-router-model {
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .ox-router-row {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    font-size: 15px;
+    & strong {
+      font-size: 14px;
+      font-weight: 540;
+      color: var(--muted);
+    }
+    & > span {
+      overflow-wrap: anywhere;
+      font-weight: 550;
+      text-align: right;
+    }
+  }
+  & .ox-router-prices {
+    display: grid;
+    margin: 0;
+    padding: 13px 0 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+    border-top: 1px solid var(--line);
+    & dt {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    & dd {
+      font-size: 22px;
+      font-weight: 590;
+      margin: 3px 0 0;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+    & small {
+      grid-column: 1/-1;
+      font-size: 13px;
+    }
+  }
+  & .ox-router-approval {
+    display: flex;
+    align-items: start;
+    gap: 11px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  & .ox-router-approval input {
+    margin: 3px 0 0;
+    flex-shrink: 0;
+  }
 }

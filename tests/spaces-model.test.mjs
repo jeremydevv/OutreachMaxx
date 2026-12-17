@@ -17,6 +17,9 @@ const { outputFiles } = await build({
 })
 const {
   experienceHints,
+  experiences,
+  tidyExperience,
+  withExperience,
   applyFindings,
   destinationFor,
   readFindings,
@@ -305,11 +308,47 @@ test('Quoted mail, links in prose and malformed detail values never populate a r
   })
 })
 
+test('Confirmed projects keep their metadata when importing another document, without assuming skills from grades', () => {
+  const p = {
+    ...sampleWorkspace().profile,
+    name: 'Jordan Reed',
+    school: 'Westbrook High School',
+    projects: 'I measured sleep duration.',
+    skills: ''
+  }
+  const original = experiences(p)
+  const profile = withExperience(p, [
+    {
+      ...original[0],
+      title: 'Sleep study',
+      start: '2025',
+      organization: 'School science club',
+      skills: 'Private skill'
+    }
+  ])
+  const file = readFindings(
+    exampleDocuments.Transcript +
+      '\nTechnical skills: R, Python\nCapstone project: I built a sensor.\nCumulative GPA: 3.80'
+  )
+  const reviewed = applyFindings(profile, file, 'primary', ['skills', 'projects'])
+  assert.deepEqual(terms(reviewed.skills), ['R', 'Python'])
+  assert.equal(experiences(reviewed).length, 2)
+  assert.equal(experiences(reviewed)[0].organization, 'School science club')
+  assert.equal(experiences(reviewed)[1].description, 'I built a sensor.')
+  assert.doesNotMatch(reviewed.projects, /2025|club|private|GPA|3\.80/i)
+  assert.deepEqual(
+    tidyExperience(applyFindings(reviewed, file, 'primary', ['projects'])).experience,
+    reviewed.experience
+  )
+  const repeat = readFindings('Jordan Reed\nProjects: I measured sleep duration.')
+  assert.equal(experiences(applyFindings(reviewed, repeat, 'primary', ['projects'])).length, 2)
+  assert.ok(!reviewed.skills.includes('Statistics'))
+})
+
 test('Résumé and transcript imports are suggestions, de-duplicate lists and leave performance fields off by default', () => {
   const { profile } = sampleWorkspace()
   const doc = readFindings(
-    exampleDocuments.Transcript +
-      '\nStudent ID: 00000009\nDate of Birth: 10-15-1999\nStudent ID: 987654321'
+    exampleDocuments.Transcript + '\nStudent ID: 00000009\nDate of Birth: 10-15-1999'
   )
   const rows = reviewFindings(profile, doc.findings, 'primary')
   assert.equal(doc.kind, 'Transcript')

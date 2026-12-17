@@ -1,5 +1,6 @@
 import {
   archiveInactive,
+  canApproveContact,
   makeCriteria,
   newSpace,
   service,
@@ -328,17 +329,69 @@ export async function initialWorkspace(
     ]
   return { data: archiveInactive(merged, Date.now()), fresh }
 }
+// Preserve the order chosen on opening, while reading edits (including Undo)
+// from the workspace. Never substitute a different recipient or draft.
+export function reviewContacts(opened: Contact[], people: Contact[]): Contact[] | undefined {
+  const byId = new Map(people.map((p) => [p.id, p]))
+  const items: Contact[] = []
+  for (const original of opened) {
+    const current = byId.get(original.id)
+    if (
+      !current?.draft ||
+      current.draft.deliveryId !== original.draft?.deliveryId ||
+      current.email !== original.email ||
+      current.threadId !== original.threadId
+    )
+      return
+    // A background profile lookup can update the photo, links or history
+    // during review. Only fields used by the envelope or its checks matter.
+    const unchanged =
+      current.draft === original.draft &&
+      current.messages === original.messages &&
+      current.name === original.name &&
+      current.org === original.org &&
+      current.role === original.role &&
+      current.website === original.website &&
+      current.sourceIdentity === original.sourceIdentity &&
+      canApproveContact(current) === canApproveContact(original)
+    items.push(unchanged ? original : current)
+  }
+  return items.every((p, i) => p === opened[i]) ? opened : items
+}
+
+// The service keeps only the latest review and invalidates all previous
+// tokens on prepare. A slower attachment or workspace flush must not let
+// a discarded selection invalidate the one now visible in the dialog.
+// Serialize only the final registration, including across modal remounts.
+let reviewQueue: Promise<void> = Promise.resolve()
+export function prepareReview(
+  api: Pick<SpacesApi, 'prepare'>,
+  entries: Envelope[],
+  current: () => boolean
+): Promise<string[]> {
+  const registration = reviewQueue.then(async () => {
+    if (!current()) return []
+    const tokens = await api.prepare(entries)
+    return current() ? tokens : []
+  })
+  // Report the error to the caller but allow the next review to proceed.
+  reviewQueue = registration.then(
+    () => undefined,
+    () => undefined
+  )
+  return registration
+}
+
 export async function envelope(space: Space, p: Contact, api: SpacesApi): Promise<Envelope> {
   const d = p.draft!
-  if (
-    !d.deliveryId ||
-    d.held ||
-    !d.sender ||
-    !d.sender.includes(':') ||
-    (d.attachment && !d.attachmentFile)
-  )
-    throw Error('Check the sender, recipient and attachments.')
+  if (!d.deliveryId || d.held || !d.sender || !d.sender.includes(':'))
+    throw Error('Check the sender and recipient.')
+  // A restored file or thread must agree with what the person sees in review.
+  if (d.attachment !== d.attachmentFile?.name)
+    throw Error('Remove and reattach the file before sending.')
   const person = p.sourceIdentity && p.messages.length ? p.sourceIdentity : identity(p)
+  if (person.email.toLowerCase() !== p.email.toLowerCase())
+    throw Error('Check the recipient against the original conversation.')
   return {
     id: d.deliveryId,
     spaceId: space.id,

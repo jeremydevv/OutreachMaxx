@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
 
 // Exercise the actual worker adapters with synthetic public records and zero network I/O.
@@ -19,6 +20,8 @@ const {
   requestFields,
   evidenceRows,
   researchQuery,
+  broaderResearch,
+  continueResearch,
   matchResearch,
   contactFingerprint,
   onlyNewContacts
@@ -44,6 +47,99 @@ const filters = {
   allTerms: true
 }
 const query = researchQuery(space, filters)
+test('Reach suggestions can be used as a single keyword, role, location or institution', () => {
+  for (const name of [
+    'topics',
+    'skills',
+    'roles',
+    'institutions',
+    'regions',
+    'cities',
+    'more-cities',
+    'smaller-cities'
+  ]) {
+    const url = new URL('../src/renderer/src/spaces/catalog/' + name + '.tsv', import.meta.url)
+    const rows = readFileSync(url, 'utf8').trimEnd().split(/\r?\n/)
+    assert.ok(rows.length >= 1000, name)
+    for (const row of rows) {
+      const value = row.split('\t')[0]
+      if (!value || /@|:\/\/|www\.|[,;]|duplicate of/i.test(value))
+        assert.fail('Unusable ' + name + ' suggestion: ' + value)
+    }
+  }
+})
+
+test('Research batch topics and universities replace conflicting saved defaults, explicit constraints still apply', () => {
+  const saved = {
+    ...space,
+    goal: 'Research',
+    topics: 'test',
+    location: 'Tampa (FL), New York City (NY)'
+  }
+  const batch = {
+    ...filters,
+    organization: 'Cornell University',
+    keywords: 'Computer Science, Machine Learning, Embedded Systems',
+    allTerms: false
+  }
+  const scoped = researchQuery(saved, batch)
+  assert.equal(scoped.topics, batch.keywords)
+  assert.equal(scoped.locations, '')
+  assert.equal(scoped.keywords, '')
+  assert.equal(scoped.institution, batch.organization)
+  const strict = researchQuery(saved, { ...batch, region: 'New York', allTerms: true })
+  assert.equal(strict.locations, 'New York')
+  assert.equal(strict.keywords, batch.keywords)
+  assert.equal(strict.all, true)
+  assert.equal(researchQuery(saved, { ...batch, keywords: '', organization: '' }).topics, 'test')
+  assert.equal(researchQuery({ ...saved, goal: 'Job' }, batch).locations, saved.location)
+})
+test('Broader searches preserve the original institution, role and other restrictions', () => {
+  const limits = {
+    ...filters,
+    organization: 'Cornell University',
+    region: 'New York',
+    roles: 'Professors',
+    keywords: 'Embedded Systems, ML',
+    minScore: 85,
+    perOrg: 4,
+    exclude: 'retired',
+    newOnly: true
+  }
+  const criteria = { ...researchQuery({ ...space, goal: 'Research' }, limits), goal: 'Research' }
+  const original = { filters: limits, criteria, progress: { department: 'Computer science' } }
+  const any = broaderResearch(original)
+  assert.equal(any.label, 'Match any topic')
+  assert.deepEqual(any.criteria, { ...criteria, all: false, keywords: '' })
+  const department = broaderResearch({ ...original, filters: any.filters, criteria: any.criteria })
+  assert.equal(department.label, 'Search Computer science')
+  assert.deepEqual(department.filters, { ...limits, allTerms: false, keywords: 'Computer science' })
+  assert.deepEqual(department.criteria, { ...any.criteria, topics: 'Computer science' })
+  assert.equal(criteria.all, true)
+  assert.equal(limits.keywords, 'Embedded Systems, ML')
+  for (const invalid of [
+    { seen: 2 },
+    { error: 'offline' },
+    { stopped: true },
+    { criteria: { ...criteria, goal: 'Job' } },
+    { criteria: { ...criteria, targets: 'Specific Person' } },
+    { criteria: department.criteria },
+    { criteria: any.criteria, progress: {} }
+  ]) {
+    assert.equal(broaderResearch({ ...original, ...invalid }), undefined)
+  }
+})
+
+test('Continuing preserves earlier evidence and deduplicates overlapping pages', () => {
+  const previous = { checked: 9, found: 4, papers: [{ url: 'a' }], openings: [{ url: 'b' }] }
+  const next = { checked: 5, found: 1, papers: [{ url: 'a' }, { url: 'd' }] }
+  assert.deepEqual(continueResearch(previous, next), {
+    ...next,
+    checked: 14,
+    found: 5,
+    openings: previous.openings
+  })
+})
 const example = {
   name: 'Tess Example',
   institution: 'Example University',

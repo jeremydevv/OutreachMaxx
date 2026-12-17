@@ -1,4 +1,4 @@
-import { limited, modelName, orderedModels, sizeOf } from './modelLabels'
+import { limited, rates, modelName, orderedModels, sizeOf } from './modelLabels'
 import { useEffect, useRef, useState } from 'react'
 import { RouterConnection } from './RouterConnection'
 import { ModelLibrary, Warning, ModelProgress } from './LocalModels'
@@ -105,7 +105,7 @@ export function AIConnection({
     }
     if (key === 'openrouter') {
       const saved = ai.routerRoute
-      if (ai.openrouter && saved && ai.selected?.provider !== 'openrouter') {
+      if (ai.openrouter && saved && !saved.pricing && ai.selected?.provider !== 'openrouter') {
         await change({
           action: 'connect',
           provider: 'openrouter',
@@ -153,7 +153,7 @@ export function AIConnection({
     : onDevice
       ? 'On this device' + (local && device.loaded === local.id ? ' · Loaded' : '')
       : provider === 'openrouter'
-        ? ['OpenRouter', route?.host, 'Free'].filter(Boolean).join(' · ')
+        ? ['OpenRouter', route?.host, route?.pricing ? 'Paid' : 'Free'].filter(Boolean).join(' · ')
         : provider === 'chatgpt'
           ? 'Connected plan'
           : ai.selected?.model
@@ -180,16 +180,20 @@ export function AIConnection({
             label={quick ? 'Drafting model' : 'AI provider'}
             className="ox-model-picker"
             summary={
-              !quick && (
-                <>
-                  <span className="ox-model-symbol">
-                    <Glyph name={onDevice ? 'memory' : 'wand'} size={22} />
-                  </span>
-                  <span className="ox-model-description">
-                    <strong>{title}</strong>
-                    <small>{detail}</small>
-                  </span>
-                </>
+              quick && route?.pricing ? (
+                <span title={rates(route.pricing)}>Paid · {title}</span>
+              ) : (
+                !quick && (
+                  <>
+                    <span className="ox-model-symbol">
+                      <Glyph name={onDevice ? 'memory' : 'wand'} size={22} />
+                    </span>
+                    <span className="ox-model-description">
+                      <strong>{title}</strong>
+                      <small>{detail}</small>
+                    </span>
+                  </>
+                )
               )
             }
             icon={
@@ -275,15 +279,17 @@ export function AIConnection({
                   group: 'Cloud',
                   label:
                     key === 'openrouter' && ai.routerRoute
-                      ? 'OpenRouter · ' + ai.routerRoute.label
+                      ? 'OpenRouter · ' +
+                        (ai.routerRoute.pricing ? 'Paid · ' : '') +
+                        ai.routerRoute.label
                       : names[key],
                   detail:
                     key === 'openrouter'
                       ? ai[key]
                         ? ai.routerRoute?.host
-                          ? ai.routerRoute.host + ' · Free'
-                          : 'Free only'
-                        : 'Free models · 18+'
+                          ? ai.routerRoute.host + (ai.routerRoute.pricing ? ' · Paid' : ' · Free')
+                          : 'Choose model'
+                        : 'Free or paid · 18+'
                       : key === 'chatgpt'
                         ? ai[key]
                           ? 'Plan'
@@ -363,7 +369,9 @@ export function AIConnection({
               appleHelp[ai.apple]
             ) : provider === 'openrouter' ? (
               <>
-                Selected profile details and contact context go to the model host.
+                {route?.pricing
+                  ? rates(route.pricing) + ' · OpenRouter credits'
+                  : 'Selected profile details and contact context go to the model host.'}
                 {route?.intermittent && ' Availability varies.'}
               </>
             ) : provider ? (

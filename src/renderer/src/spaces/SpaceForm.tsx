@@ -219,6 +219,7 @@ export function SpaceForm({
         </div>
         <TokenField
           label={fieldName}
+          directory="topic"
           values={topics}
           limit={320}
           placeholder={
@@ -237,6 +238,7 @@ export function SpaceForm({
           Who to contact
           <TokenField
             label="Who to contact"
+            directory="role"
             placeholder="Add a role"
             values={terms(form.role)}
             limit={450}

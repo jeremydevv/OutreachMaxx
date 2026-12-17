@@ -7,8 +7,11 @@ import { ProfileFields } from './Profile'
 import { DocumentImport } from './DocumentImport'
 import { useWorkspace } from './useWorkspace'
 import { Action, Brand, Cancel, Modal } from './UI'
-import { Glyph, type GlyphName } from './Glyph'
+import { Glyph } from './Glyph'
+import { SetupPreview } from './SetupPreview'
+import { tidyExperience } from './experience'
 import './setup.css'
+import './setup-layout.css'
 
 const steps = [
   'AI assistance',
@@ -17,77 +20,14 @@ const steps = [
   'Skills and projects',
   'Create a Space'
 ]
-const stepIcon: GlyphName[] = ['wand', 'mail', 'contactCard', 'briefcase', 'folder']
-
-function Illustration({ step }: { step: number }): React.JSX.Element {
-  return (
-    <div className="ox-setup-art" data-step={step} aria-hidden="true">
-      <div className="ox-orbit">
-        <i />
-        <i />
-        <i />
-      </div>
-      <div className="ox-glass-object">
-        <div className="ox-object-back" />
-        <div className="ox-object-page">
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="ox-object-face">
-          {step === 0 && <Glyph name="wand" size={50} />}
-          {step === 1 && (
-            <svg viewBox="0 0 150 105" width="100%" height="100%" fill="none">
-              <path
-                d="M1 8l68 47q6 4 12 0l68-47"
-                stroke="#fff"
-                strokeOpacity=".94"
-                strokeWidth="2.5"
-              />
-              <path d="M1 9l68 47q6 4 12 0l68-47V0H1Z" fill="#fff" opacity=".16" />
-              <path d="M5 98 59 50m32 0 54 48" stroke="#fff" strokeWidth="2" strokeOpacity=".55" />
-            </svg>
-          )}
-          {step === 2 && (
-            <>
-              <Glyph name="profile" size={37} />
-              <div>
-                <i />
-                <i />
-                <i />
-              </div>
-            </>
-          )}
-          {step === 3 && <Glyph name="briefcase" size={48} />}
-          {step === 4 && <Glyph name="radar" size={52} />}
-        </div>
-        <div className="ox-object-seal">
-          <Glyph
-            name={
-              step === 0
-                ? 'edit'
-                : step === 1
-                  ? 'check'
-                  : step === 2
-                    ? 'cap'
-                    : step === 3
-                      ? 'stack'
-                      : 'upRight'
-            }
-            size={28}
-          />
-        </div>
-      </div>
-    </div>
-  )
-}
+const labels = ['AI', 'Email', 'Profile', 'Experience', 'Space']
 
 export function Setup({ exit, fresh }: { exit: () => void; fresh: boolean }): React.JSX.Element {
   const { data, update, go, notify, live } = useWorkspace()
   const [step, jump] = useState(0)
   const [profile, setProfile] = useState<Profile>(data.profile)
   const [criteria, setCriteria] = useState<Criteria>()
+  const [activeEntry, selectEntry] = useState<string>()
   const [documents, importing] = useState(false)
   const [applied, imported] = useState(false)
   const [connectingAI, waitForAI] = useState(false)
@@ -110,7 +50,7 @@ export function Setup({ exit, fresh }: { exit: () => void; fresh: boolean }): Re
     const id = crypto.randomUUID()
     update((old) => ({
       ...old,
-      profile: { ...profile, name: profile.name.trim() },
+      profile: { ...tidyExperience(profile), name: profile.name.trim() },
       spaces: [...(fresh ? [] : old.spaces), newSpace(id, criteria)]
     }))
     exit()
@@ -130,46 +70,33 @@ export function Setup({ exit, fresh }: { exit: () => void; fresh: boolean }): Re
           cancel()
       }}
     >
-      <div className="ox-setup-rail">
+      <header className="ox-setup-header">
         <Brand />
-        <div className="ox-setup-progress">
-          <ol aria-label="Setup progress">
-            {steps.map((s, n) => (
-              <li key={s} aria-current={n === step ? 'step' : undefined}>
-                <button disabled={n >= step} onClick={() => jump(n)}>
-                  <span>
-                    <Glyph name={n < step ? 'check' : stepIcon[n]} size={18} />
-                  </span>
-                  {s}
-                </button>
-              </li>
-            ))}
-          </ol>
-          <Illustration key={step} step={step} />
-        </div>
-        <button className="ox-exit-setup" onClick={cancel}>
-          <Glyph name="back" size={16} />
-          Exit setup
+        <ol aria-label="Setup progress">
+          {steps.map((s, n) => (
+            <li key={s} aria-current={n === step ? 'step' : undefined}>
+              <button type="button" disabled={n >= step} onClick={() => jump(n)} aria-label={s}>
+                <span>{n < step ? <Glyph name="check" size={14} /> : n + 1}</span>
+                <b>{labels[n]}</b>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button type="button" className="ox-exit-setup" onClick={cancel}>
+          Exit setup <Glyph name="close" size={16} />
         </button>
-      </div>
+      </header>
       <div className="ox-steps" ref={panel}>
         <div key={step} className={'ox-step step-' + step}>
-          <div className="ox-step-count">
-            <span>
-              Step {step + 1} of {steps.length}
-            </span>
-            <span aria-hidden="true">
-              {steps.map((s, n) => (
-                <i key={s} data-active={n <= step} />
-              ))}
-            </span>
-          </div>
+          <span className="ox-sr">
+            Step {step + 1} of {steps.length}
+          </span>
           <h1 tabIndex={-1}>{steps[step]}</h1>
           {step === 0 && live && (
             <>
               <p>
-                Choose a model to connect your experience with each contact’s work and personalize
-                your emails.
+                Choose a model to find connections between your experience and each contact’s work,
+                then draft a personal email.
               </p>
               <AIConnection live={live} onBusy={waitForAI} setup />
               <div className="ox-modal-foot">
@@ -190,7 +117,8 @@ export function Setup({ exit, fresh }: { exit: () => void; fresh: boolean }): Re
           {step === 2 && (
             <>
               <p>
-                Start with your education and interests. You’ll review skills and projects next.
+                Import your education and interests, or enter them here. You’ll review your
+                experience next.
               </p>
               <button className="ox-resume-button" onClick={() => importing(true)}>
                 <Glyph name={applied ? 'checkCircle' : 'file'} size={22} />
@@ -229,6 +157,7 @@ export function Setup({ exit, fresh }: { exit: () => void; fresh: boolean }): Re
           )}
           {step === 3 && (
             <SkillsStep
+              selection={{ active: activeEntry, select: selectEntry }}
               profile={profile}
               onChange={editProfile}
               importDocument={() => importing(true)}
@@ -268,6 +197,20 @@ export function Setup({ exit, fresh }: { exit: () => void; fresh: boolean }): Re
           )}
         </div>
       </div>
+      <SetupPreview
+        activeEntry={activeEntry}
+        key={step}
+        step={step}
+        profile={profile}
+        accounts={data.prefs.accounts}
+        sender={data.prefs.sender}
+        criteria={
+          criteria ?? {
+            ...makeCriteria('Research', profile.level),
+            topics: profile.interests.trim()
+          }
+        }
+      />
       {leaving && (
         <Modal title="Leave setup?" onClose={() => leave(false)}>
           <p>Changes from this setup won’t be saved. Your existing Spaces will stay as they are.</p>

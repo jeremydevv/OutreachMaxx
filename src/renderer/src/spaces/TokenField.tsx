@@ -10,9 +10,11 @@ export interface Suggestion {
   icon?: GlyphName
   note?: string
   aliases?: string
+  rank?: number
   matched?: boolean
   preferred?: boolean
   kind?: string
+  directory?: Directory
 }
 type Suggestions = readonly (string | Suggestion)[]
 type Common = {
@@ -40,7 +42,7 @@ interface TokenProps extends Common {
 
 type PlainProps = Common & {
   value: string
-  onChange: (v: string) => void
+  onChange: (v: string, suggestion?: Suggestion) => void
   required?: boolean
 }
 // Committing a multi-line chip on blur can recenter a dialog between pointerdown
@@ -91,26 +93,35 @@ function TermEditor(
   const maxTerm = single ? limit : props.perItem || limit
   const known = values.map(keyOf)
   const entries = useDirectory(props.directory, query, editing)
+  const universities = useDirectory(
+    props.directory === 'school' ? 'institution' : undefined,
+    query,
+    editing
+  )
   const choices = [
     ...suggestions.map<Suggestion>((s) => (typeof s === 'string' ? { value: s } : s)),
-    ...entries
+    ...entries,
+    ...universities
   ]
   const key = keyOf(query)
   const seen = new Set<string>()
+  function rank(s: Suggestion): number {
+    const value = keyOf(s.value)
+    if (!key || value === key) return 0
+    return s.rank ?? (value.startsWith(key) ? 2 : 3)
+  }
   const matches = choices
     .filter((s) => {
       const value = keyOf(s.value)
       if (!value || (!s.kind && known.includes(value))) return false
       if (!s.matched && !value.includes(key) && !s.aliases?.includes(key.replaceAll(' ', '')))
         return false
-      const id = (s.kind ?? '') + ':' + value
+      const id = (s.kind ?? '') + ':' + value + (props.directory === 'school' ? ':' + s.note : '')
       if (seen.has(id)) return false
       seen.add(id)
       return true
     })
-    .sort(
-      (a, b) => Number(!keyOf(a.value).startsWith(key)) - Number(!keyOf(b.value).startsWith(key))
-    )
+    .sort((a, b) => rank(a) - rank(b))
     .slice(0, 6)
   const duplicate = !!key && known.includes(key)
   if (!single && key && !duplicate && !matches.some((m) => keyOf(m.value) === key)) {
@@ -143,19 +154,23 @@ function TermEditor(
     if (active >= 0)
       document.getElementById(id + '-' + active)?.scrollIntoView({ block: 'nearest' })
   }, [open, active, id, query])
-  function update(next: string): void {
+  function update(next: string, suggestion?: Suggestion): void {
     setCursor(-1)
     setArmed(false)
     setNotice('')
-    if (single) props.onChange(next)
+    if (single) props.onChange(next, suggestion)
     else {
       setBuffer(next)
       props.onQuery?.(next)
     }
   }
-  function add(text: string): string[] | undefined {
+  function add(text: string, suggestion?: Suggestion): string[] | undefined {
     if (single) {
-      update(text)
+      if (text.length > limit) {
+        setNotice('Use up to ' + limit + ' characters.')
+        return
+      }
+      update(text, suggestion)
       return []
     }
     const incoming = terms(text)
@@ -184,7 +199,7 @@ function TermEditor(
     if (!single && item.kind && item.kind !== 'free' && props.onSelect) {
       update('')
       props.onSelect(item)
-    } else add(item.value)
+    } else add(item.value, item)
     setEditing(false)
     input.current?.focus({ preventScroll: true })
   }
@@ -242,6 +257,16 @@ function TermEditor(
     } else if ((e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) && active >= 0) {
       if (e.key === 'Enter') action()
       pick(matches[active])
+    } else if (single && open && e.key === 'Enter' && key) {
+      // A unique school alias or program code can be committed from the
+      // keyboard. Leave free text and ambiguous place names to the user.
+      const exact = matches.filter((m) => keyOf(m.value) === key)
+      const aliases = matches.filter((m) => m.rank === 1)
+      const options = exact.length ? exact : aliases
+      if (options.length === 1) {
+        action()
+        pick(options[0])
+      }
     } else if (!single && [',', ';', 'Enter'].includes(e.key) && (query || e.key !== 'Enter')) {
       action()
       // Enter completes a unique prefix. A comma always keeps the literal phrase.
@@ -391,7 +416,7 @@ function TermEditor(
         {duplicate && <div className="ox-choice-group">Already added</div>}
         {matches.map((item, i) => (
           <div
-            key={(item.kind ?? '') + item.value}
+            key={(item.kind ?? '') + item.value + (item.note || '')}
             role="option"
             id={id + '-' + i}
             aria-selected={active === i}

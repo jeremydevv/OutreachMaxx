@@ -1,11 +1,12 @@
+import { usd, rates } from './modelLabels'
 import { useEffect, useRef, useState } from 'react'
-import type { FreeRoute, ProviderInfo } from '../../../preload/spaces'
+import type { RouterRoute, ProviderInfo } from '../../../preload/spaces'
 import { Choice } from './Controls'
 import { Action, Cancel, Modal } from './UI'
 import { errorText } from './connected'
 import type { LiveControls } from './useConnected'
 
-const id = (route: FreeRoute): string => route.model + '|' + route.endpoint
+const id = (route: RouterRoute): string => route.model + '|' + route.endpoint
 
 export function RouterConnection({
   live,
@@ -17,9 +18,12 @@ export function RouterConnection({
   onClose: () => void
 }): React.JSX.Element {
   const api = window.outreachmaxx!
-  const [routeList, routes] = useState<FreeRoute[]>()
+  const [routeList, routes] = useState<RouterRoute[]>()
   const current = live.ai.routerRoute ?? live.ai.selected?.route
   const [model, select] = useState(current ? id(current) : '')
+  const [paid, setPaid] = useState(!!current?.pricing)
+  const [approved, approve] = useState(false)
+  const [query, filter] = useState('')
   const [version, retry] = useState(0)
   const [mode, connect] = useState<'browser' | 'key' | 'saved'>(
     replacing || !live.ai.openrouter ? 'browser' : 'saved'
@@ -31,13 +35,11 @@ export function RouterConnection({
   useEffect(() => {
     let active = true
     void api.spaces
-      .freeRoutes()
+      .routerRoutes()
       .then((result) => {
         if (!active) return
         routes(result)
-        select((old) =>
-          result.some((r) => id(r) === old) ? old : result.length ? id(result[0]) : ''
-        )
+        approve(false)
       })
       .catch((err) => {
         if (active) {
@@ -55,10 +57,25 @@ export function RouterConnection({
     },
     [api]
   )
-  const chosen = routeList?.find((r) => id(r) === model)
-  const canConnect = !!chosen || (!!routeList && mode !== 'saved')
+  const term = query.trim().toLowerCase()
+  const options = (routeList ?? []).filter(
+    (r) =>
+      !!r.pricing === paid &&
+      [r.label, r.host, r.model, r.endpoint].some((v) => v.toLowerCase().includes(term))
+  )
+  const models = options.filter(
+    (r, i) => options.findIndex((other) => other.model === r.model) === i
+  )
+  const chosen = options.find((r) => id(r) === model) ?? options[0]
+  const hosts = options.filter((r) => r.model === chosen?.model)
+  const canConnect = !!chosen || (!term && !!routeList && mode !== 'saved')
+  function choose(value: string): void {
+    select(value)
+    approve(false)
+    warn('')
+  }
   async function submit(): Promise<void> {
-    if (!canConnect || pending.current) return
+    if (!canConnect || pending.current || (chosen?.pricing && !approved)) return
     pending.current = true
     working(true)
     warn('')
@@ -77,6 +94,7 @@ export function RouterConnection({
               model: chosen.model,
               endpoint: chosen.endpoint,
               host: chosen.host,
+              approvedPrice: chosen.pricing,
               ...credentials
             }
           : { action: 'link-router', provider: 'openrouter', ...credentials }
@@ -94,6 +112,7 @@ export function RouterConnection({
   return (
     <Modal
       title={mode === 'saved' ? 'OpenRouter model' : 'Connect OpenRouter'}
+      className="ox-router-modal"
       locked={busy}
       onClose={onClose}
     >
@@ -109,33 +128,128 @@ export function RouterConnection({
           contact context go to OpenRouter and the model host.
         </p>
         {!routeList ? (
-          <p role="status">Checking free models…</p>
-        ) : chosen ? (
-          <div className="ox-router-model">
-            <div className="ox-inline">
-              <strong>Free model</strong>
-              {routeList.length === 1 ? (
-                <span>{chosen.label}</span>
-              ) : (
-                <Choice
-                  label="Free model"
-                  value={model}
-                  align="right"
+          <p role="status">Checking available models…</p>
+        ) : (
+          <>
+            <div className="ox-router-tabs" role="group" aria-label="Model pricing">
+              {[false, true].map((tier) => (
+                <button
+                  type="button"
+                  key={String(tier)}
                   disabled={busy}
-                  options={routeList.map((r) => ({ label: r.label, value: id(r), detail: r.host }))}
-                  onChange={select}
+                  aria-pressed={tier === paid}
+                  onClick={() => {
+                    if (paid === tier) return
+                    setPaid(tier)
+                    filter('')
+                    choose(current && !!current.pricing === tier ? id(current) : '')
+                  }}
+                >
+                  {tier ? 'Paid' : 'Free'}
+                  <small>
+                    {
+                      new Set(routeList.filter((r) => !!r.pricing === tier).map((r) => r.model))
+                        .size
+                    }
+                  </small>
+                </button>
+              ))}
+            </div>
+            {!!routeList.some((r) => !!r.pricing === paid) &&
+              (paid || models.length > 6 || query) && (
+                <input
+                  type="search"
+                  aria-label="Search OpenRouter models"
+                  placeholder="Search models or providers"
+                  value={query}
+                  autoComplete="off"
+                  disabled={busy}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.preventDefault()
+                  }}
+                  onChange={(e) => {
+                    filter(e.target.value)
+                    choose('')
+                  }}
                 />
               )}
-            </div>
-            <small className="ox-live-help">
-              Hosted by {chosen.host}. One request per draft.{' '}
-              {chosen.intermittent
-                ? 'Availability is intermittent. If the model is busy, drafting pauses.'
-                : 'If the free model is busy, drafting pauses.'}
-            </small>
-          </div>
-        ) : null}
-        {!chosen && routeList && mode !== 'saved' && (
+            {chosen && (
+              <div className="ox-router-model">
+                <div className="ox-router-row">
+                  <strong>Model</strong>
+                  {models.length > 1 ? (
+                    <Choice
+                      label="OpenRouter model"
+                      value={chosen.model}
+                      disabled={busy}
+                      align="right"
+                      options={models.map((r) => ({
+                        value: r.model,
+                        label: r.label,
+                        detail: r.model
+                      }))}
+                      onChange={(value) => {
+                        const found = models.find((r) => r.model === value)
+                        if (found) choose(id(found))
+                      }}
+                    />
+                  ) : (
+                    <span>{chosen.label}</span>
+                  )}
+                </div>
+                <div className="ox-router-row">
+                  <strong>Host</strong>
+                  {hosts.length > 1 ? (
+                    <Choice
+                      label="OpenRouter host"
+                      value={id(chosen)}
+                      disabled={busy}
+                      align="right"
+                      options={hosts.map((r) => ({
+                        label: r.host,
+                        value: id(r),
+                        detail: r.endpoint + (r.pricing ? ' · ' + rates(r.pricing) : '')
+                      }))}
+                      onChange={choose}
+                    />
+                  ) : (
+                    <span>{chosen.host}</span>
+                  )}
+                </div>
+                {chosen.pricing && (
+                  <dl className="ox-router-prices">
+                    <div>
+                      <dt>Input</dt>
+                      <dd>{usd(chosen.pricing.input)}</dd>
+                    </div>
+                    <div>
+                      <dt>Output</dt>
+                      <dd>{usd(chosen.pricing.output)}</dd>
+                    </div>
+                    <small>USD per million tokens</small>
+                  </dl>
+                )}
+                <small className="ox-live-help">
+                  {chosen.intermittent ? 'Intermittent availability. ' : ''}
+                  One request per draft. If the host is busy, drafting pauses.
+                </small>
+              </div>
+            )}
+            {chosen?.pricing && (
+              <label className="ox-router-approval">
+                <input
+                  type="checkbox"
+                  checked={approved}
+                  disabled={busy}
+                  required
+                  onChange={(e) => approve(e.target.checked)}
+                />
+                <span>Allow paid requests at these rates using my OpenRouter credits.</span>
+              </label>
+            )}
+          </>
+        )}
+        {!chosen && !term && routeList && mode !== 'saved' && (
           <p className="ox-live-help">
             You can connect your account now. Your current drafting choice will stay in place.
           </p>
@@ -164,7 +278,11 @@ export function RouterConnection({
         )}
         {routeList && !chosen && !problem && !busy && (
           <p role="status" className="ox-live-help">
-            No free models meet the drafting requirements right now. Try again later.
+            {term
+              ? 'No matches. Try a model name or clear the search.'
+              : paid
+                ? 'No paid models meet the current requirements.'
+                : 'No free models meet the current requirements.'}
           </p>
         )}
         {problem && (
@@ -172,7 +290,7 @@ export function RouterConnection({
             {problem}
           </p>
         )}
-        {!busy && routeList && !chosen && (
+        {!busy && !term && routeList && (!chosen || !!problem) && (
           <button
             type="button"
             className="ox-link"
@@ -218,12 +336,14 @@ export function RouterConnection({
             <Cancel>Cancel</Cancel>
           )}
           {canConnect && !busy && (
-            <Action kind="primary" type="submit">
-              {mode === 'saved'
-                ? 'Use this model'
-                : mode === 'browser'
-                  ? 'Connect in browser'
-                  : 'Verify and save'}
+            <Action kind="primary" type="submit" disabled={!!chosen?.pricing && !approved}>
+              {chosen?.pricing && mode === 'saved'
+                ? 'Use paid model'
+                : mode === 'saved'
+                  ? 'Use this model'
+                  : mode === 'browser'
+                    ? 'Connect in browser'
+                    : 'Verify and save'}
             </Action>
           )}
         </div>

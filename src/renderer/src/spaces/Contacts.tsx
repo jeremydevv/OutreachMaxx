@@ -1,3 +1,4 @@
+import { broaderResearch } from './publicResearch'
 import { AIConnection } from './LiveConnections'
 import { Openings, VerifyContact } from './Sources'
 import { ResearchReferences } from '../components/ResearchReferences'
@@ -145,6 +146,7 @@ export function Contacts(): React.JSX.Element {
   const [sort, setSort] = useState(batch ? 'Order found' : 'Highest match')
   const [picked, setPicked] = useState<string[]>(route.selection ?? [])
   const openingsOnly = !!live && !people.length && !!status?.openings?.length
+  const wider = live && batch && !isRunning && !people.length ? broaderResearch(batch) : undefined
   const [choosingModel, setChoosingModel] = useState(false)
   const [adding, add] = useState(false)
   const [detail, setDetail] = useState(route.person)
@@ -153,7 +155,7 @@ export function Contacts(): React.JSX.Element {
     setTag(value)
     setDetail(undefined)
     setTab('All')
-    setPicked([])
+    keepVisible((p) => !value || p.tags.includes(value))
   }
   const filtered = people.filter((p) => (!tag || p.tags.includes(tag)) && contactMatches(p, q))
   const visible = filtered
@@ -165,6 +167,11 @@ export function Contacts(): React.JSX.Element {
       return b.score - a.score
     })
   const selected = visible.filter((p) => picked.includes(p.id))
+  // Keep a visible selection through a filter change. A contact hidden by
+  // that change must be explicitly selected again before a bulk action.
+  function keepVisible(matches: (p: Contact) => boolean): void {
+    setPicked(selected.filter(matches).map((p) => p.id))
+  }
   const eligible = selected.filter((p) => !p.messages.length && !p.draft)
   const confirmed = eligible.filter(canApproveContact)
   const ready = confirmed.filter((p) => p.decision === 'Ready')
@@ -370,14 +377,17 @@ export function Contacts(): React.JSX.Element {
               ? 'Search stopped'
               : batch?.error
                 ? 'Search incomplete'
-                : batch?.publicSearch
-                  ? 'No new published addresses'
-                  : batch
-                    ? 'No new matches'
-                    : 'No contacts yet'
+                : wider
+                  ? 'No matching contacts'
+                  : batch?.publicSearch
+                    ? 'No new published addresses'
+                    : batch
+                      ? 'No new matches'
+                      : 'No contacts yet'
           }
           detail={
             batch?.error ||
+            wider?.detail ||
             (batch?.stopped
               ? 'No contacts were added.'
               : batch
@@ -394,6 +404,17 @@ export function Contacts(): React.JSX.Element {
           }
           icon="contacts"
         >
+          {wider && batch && (
+            <Action
+              kind="primary"
+              disabled={!!running}
+              onClick={() =>
+                search(wider.filters, batch.size, batch.mode, { criteria: wider.criteria })
+              }
+            >
+              {wider.label}
+            </Action>
+          )}
           {batch?.seen ? (
             <Action kind="primary" onClick={() => go('Contacts')}>
               All contacts
@@ -413,7 +434,7 @@ export function Contacts(): React.JSX.Element {
                   aria-pressed={tab === k}
                   onClick={() => {
                     setTab(k)
-                    setPicked([])
+                    keepVisible((p) => k === 'All' || groupOf(p) === k)
                   }}
                 >
                   {k}{' '}
@@ -431,7 +452,7 @@ export function Contacts(): React.JSX.Element {
               value={q}
               onChange={(v) => {
                 setQ(v)
-                setPicked([])
+                keepVisible((p) => contactMatches(p, v))
               }}
             />
             {(!!tags.length || tag) && (

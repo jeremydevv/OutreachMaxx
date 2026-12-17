@@ -246,3 +246,80 @@ test('an HTML login page or empty success payload cannot verify an OpenRouter ke
   res = Response.json({ data: { usage: 0 } })
   assert.equal((await client.verifyProviderKey('openrouter', secret())).status, 'connected')
 })
+
+test('paid models require explicit fixed rates and cannot enter the free tier', () => {
+  const paid = {
+    ...entry,
+    model_id: 'vendor/letters',
+    pricing: { prompt: '0.000002', completion: '0.0000045' }
+  }
+  assert.equal(client.freeRoutes({ data: [paid] }).length, 0)
+  const [route] = client.routerRoutes({ data: [paid] })
+  assert.deepEqual(route.pricing, { input: 2, output: 4.5 })
+  for (const extra of [
+    { prompt: 0 },
+    { completion: -1 },
+    { request: 0.01 },
+    { unknown: '1' },
+    { overrides: [{}] },
+    { internal_reasoning: '0.001' }
+  ]) {
+    assert.equal(
+      client.routerRoutes({ data: [{ ...paid, pricing: { ...paid.pricing, ...extra } }] }).length,
+      0
+    )
+  }
+  for (const extra of [
+    { service_tier: 'priority' },
+    { model_id: 'openrouter/auto' },
+    { model_id: 'vendor/letters:free' },
+    { safety_retention: true }
+  ]) {
+    assert.equal(client.routerRoutes({ data: [{ ...paid, ...extra }] }).length, 0)
+  }
+})
+
+test('paid requests pin reviewed host and prices and recheck every draft before transmitting content', async (t) => {
+  const paid = {
+    ...entry,
+    model_id: 'vendor/paid',
+    pricing: { prompt: '0.000002', completion: '0.0000045' }
+  }
+  const [route] = client.routerRoutes({ data: [paid] })
+  let requests = 0,
+    checks = 0
+  isolate(t, async (url, options) => {
+    if (String(url).endsWith('/endpoints/zdr')) {
+      checks++
+      assert.equal(options.headers, undefined)
+      return Response.json({ data: [paid] })
+    }
+    requests++
+    const body = JSON.parse(options.body)
+    assert.equal(body.model, route.model)
+    assert.deepEqual(body.provider.max_price, { prompt: 2, completion: 4.5, request: 0 })
+    assert.deepEqual(body.provider.only, [route.endpoint])
+    assert.equal(body.provider.allow_fallbacks, false)
+    assert.equal(body.provider.zdr, true)
+    return Response.json({
+      choices: [{ finish_reason: 'stop', message: { content: 'result' } }],
+      usage: { cost: 0.003 }
+    })
+  })
+  const run = (choice) =>
+    client.routerDraft(
+      secret(),
+      choice,
+      { instructions: 'A', prompt: 'B' },
+      new AbortController().signal
+    )
+  await assert.rejects(run({ ...route, pricing: undefined }))
+  await assert.rejects(run({ ...route, host: 'Another host' }))
+  await assert.rejects(run({ ...route, pricing: { input: 0, output: 0 } }))
+  assert.equal(requests, 0)
+  assert.equal(await run(route), 'result')
+  paid.pricing.completion = '0.000009'
+  await assert.rejects(run(route), /pricing changed/)
+  assert.equal(requests, 1)
+  assert.equal(checks, 4)
+})

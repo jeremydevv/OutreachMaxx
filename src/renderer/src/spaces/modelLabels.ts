@@ -1,4 +1,4 @@
-import type { DeviceModel, DeviceModels, ProviderInfo } from '../../../preload/spaces'
+import type { RouterPrice, DeviceModel, DeviceModels, ProviderInfo } from '../../../preload/spaces'
 export function sizeOf(bytes: number): string {
   return bytes < 1e9 ? Math.ceil(bytes / 1e6) + ' MB' : (bytes / 1e9).toFixed(1) + ' GB'
 }
@@ -22,4 +22,16 @@ export function orderedModels(device: DeviceModels): DeviceModel[] {
   return device.models
     .slice()
     .sort((left, right) => group(left) - group(right) || left.bytes - right.bytes)
+}
+
+export function usd(value: number): string {
+  return value.toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 10
+  })
+}
+export function rates(price: RouterPrice): string {
+  return usd(price.input) + ' in / ' + usd(price.output) + ' out per 1M tokens'
 }

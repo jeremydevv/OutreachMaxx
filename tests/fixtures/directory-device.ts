@@ -2,7 +2,7 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
 const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
 export function canSignDirectory(): boolean {
-  return true
+  return process.env.OUTREACH_TEST_NO_SIGNER !== '1'
 }
 
 export async function directoryDevice(

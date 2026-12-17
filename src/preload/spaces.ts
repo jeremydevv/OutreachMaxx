@@ -30,14 +30,17 @@ export type DeviceModels = {
 export type KeyProvider = 'openai' | 'anthropic' | 'openrouter'
 export type LiveProvider = KeyProvider | 'apple' | 'chatgpt' | 'local'
 export type AppleStatus = 'available' | 'unsupported' | 'disabled' | 'preparing' | 'unavailable'
-export type FreeRoute = {
+// Prices are USD per million text tokens, matching provider.max_price.
+export type RouterPrice = { input: number; output: number }
+export type RouterRoute = {
   model: string
   endpoint: string
   label: string
   host: string
   intermittent?: boolean
+  pricing?: RouterPrice
 }
-export type DraftProvider = { provider: LiveProvider; model: string; route?: FreeRoute }
+export type DraftProvider = { provider: LiveProvider; model: string; route?: RouterRoute }
 export type ProviderInfo = {
   chatgpt: boolean
   openai: boolean
@@ -45,7 +48,7 @@ export type ProviderInfo = {
   apple: AppleStatus
   device: DeviceModels
   openrouter: boolean
-  routerRoute?: FreeRoute
+  routerRoute?: RouterRoute
   selected?: DraftProvider
 }
 export type ProviderChange =
@@ -62,6 +65,7 @@ export type ProviderChange =
       key?: string
       model: string
       endpoint: string
+      approvedPrice?: RouterPrice
       host?: string
       browser?: boolean
     }
@@ -133,7 +137,16 @@ export type SourceDetails = {
   url: string
   checkedAt: number
 }
+export type CatalogAccess = {
+  revision: string
+  enabled: boolean
+  canSign: boolean
+  device?: string
+}
 export type DirectoryAction =
+  | { action: 'policy'; page: 'privacy' | 'terms' }
+  | { action: 'access' | 'disable' }
+  | { action: 'enable'; revision: string; accepted: true; device: boolean }
   | { action: 'publish'; people: SpaceIdentity[] }
   | { action: 'withdraw'; ids: string[] }
   | { action: 'mine' }
@@ -144,7 +157,7 @@ export type DirectoryItem = SpaceIdentity & {
   checkedAt: string
   review: 'pending' | 'published' | 'paused'
 }
-export type DirectoryResult = { items: DirectoryItem[]; rejected?: number }
+export type DirectoryResult = { items: DirectoryItem[]; rejected?: number; access?: CatalogAccess }
 export interface SpacesApi {
   onSettings: (open: () => void) => () => void
   afterSave(ready: boolean): Promise<void>
@@ -155,7 +168,7 @@ export interface SpacesApi {
   mail(): Promise<SpaceMail>
   provider(change: ProviderChange): Promise<ProviderInfo>
   providers(): Promise<ProviderInfo>
-  freeRoutes(): Promise<FreeRoute[]>
+  routerRoutes(): Promise<RouterRoute[]>
   cancelRouter(): Promise<void>
   pauseModel(): Promise<void>
   unloadModel(): Promise<void>

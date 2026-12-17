@@ -153,11 +153,21 @@ if (!process.argv.includes('--archive-only')) {
         async () => (await window.outreachmaxx.spaces.load()).sharedDirectory
       )
       assert.equal(access, dev ? (mac ? 'publish' : 'search') : undefined)
-      if (!dev)
+      // Exercise the IPC checks even when the renderer hides every entry point.
+      const blocked = !dev
+        ? ['mine', 'access', 'enable', 'disable', 'search', 'publish', 'withdraw', 'policy']
+        : access === 'search'
+          ? ['publish', 'enable']
+          : []
+      for (const action of blocked) {
         await assert.rejects(
-          page.evaluate(() => window.outreachmaxx.spaces.directory({ action: 'mine' })),
-          /The shared directory is unavailable/
+          page.evaluate((input) => window.outreachmaxx.spaces.directory(input), {
+            action,
+            device: true
+          }),
+          dev ? /hardware-backed signing key/ : /The shared directory is unavailable/
         )
+      }
 
       // Complete local setup without an account, a model, or a network search.
       await page.getByRole('button', { name: 'Continue without AI', exact: true }).click()
@@ -172,15 +182,37 @@ if (!process.argv.includes('--archive-only')) {
       await page.getByRole('button', { name: 'Create Space', exact: true }).click()
       await page.getByRole('button', { name: 'Search directories', exact: true }).waitFor()
       assert.equal(
-        await page.getByRole('button', { name: 'Shared directory', exact: true }).count(),
+        await page.getByRole('button', { name: 'Accelerate searches', exact: true }).count(),
         dev ? 1 : 0
+      )
+      assert.equal(
+        await page.getByRole('button', { name: 'Search shared catalog', exact: true }).count(),
+        0
+      )
+      assert.equal(
+        await page.getByRole('button', { name: 'Shared directory', exact: true }).count(),
+        0
       )
       await page.getByRole('button', { name: 'Settings', exact: true }).click()
       await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor()
       assert.equal(
-        await page.getByRole('button', { name: 'Manage contributions', exact: true }).count(),
+        await page.getByRole('button', { name: 'Catalog settings', exact: true }).count(),
         dev ? 1 : 0
       )
+      assert.equal(
+        await page.getByRole('button', { name: 'Manage contributions', exact: true }).count(),
+        0
+      )
+      assert.equal(
+        await page.getByRole('heading', { name: 'Shared catalog', exact: true }).count(),
+        dev ? 1 : 0
+      )
+      if (dev) {
+        await page.getByRole('button', { name: 'Catalog settings', exact: true }).click()
+        await page.getByRole('button', { name: /Sign in with your browser/ }).waitFor()
+        await page.getByRole('button', { name: 'All settings', exact: true }).click()
+        await page.getByRole('button', { name: 'Catalog settings', exact: true }).waitFor()
+      }
       console.log('Verified local setup, faculty search controls and directory access')
     }
     console.log('Packaged desktop launch verified for', state.name)

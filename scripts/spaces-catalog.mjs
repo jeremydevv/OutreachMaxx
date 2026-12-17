@@ -65,6 +65,8 @@ const archive = await JSZip.loadAsync(await data('cities15000.zip', places + 'ci
 const cities = await readRows(archive.file('cities15000.txt').async('string'))
 const names = new Map(admin.map(([id, n]) => [id, n]))
 const towns = cities
+  // Upstream sometimes leaves a redirect marker where a locality name was.
+  .filter((row) => !/duplicate of|:\/\/|www\./i.test(row[1]))
   .sort((a, b) => Number(b[14]) - Number(a[14]))
   .map((r) => {
     const id = r[8] + '.' + r[10]

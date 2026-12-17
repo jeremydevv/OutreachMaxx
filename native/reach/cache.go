@@ -26,7 +26,7 @@ const cacheFormat = "reach-v1"
 
 // Invalidate derived rows and their page positions together whenever
 // extraction rules change. Provider metadata and cooldowns stay usable.
-const evidenceRevision = 2
+const evidenceRevision = 3
 const maxEntry = 768 * 1024
 const highWater = 48 << 20
 

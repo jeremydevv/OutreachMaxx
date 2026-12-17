@@ -263,7 +263,13 @@ function WorkspaceView({ session }: { session: LiveSession }): React.JSX.Element
     change((s) =>
       prior
         ? { ...s, batches: s.batches.map((b) => (b.id === id ? batch : b)) }
-        : { ...s, size, mode, pending: undefined, batches: [batch, ...s.batches] }
+        : {
+            ...s,
+            size,
+            mode,
+            pending: continuation?.criteria ? s.pending : undefined,
+            batches: [batch, ...s.batches]
+          }
     )
     setRunning({
       spaceId: space.id,

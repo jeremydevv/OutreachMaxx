@@ -77,6 +77,7 @@ type Reference struct {
 	Org    string `json:"org"`
 }
 type Progress struct {
+	Department  string      `json:"department,omitempty"`
 	Deeper      bool        `json:"deeper"`
 	Exhausted   bool        `json:"exhausted"`
 	Papers      []Reference `json:"papers,omitempty"`
@@ -147,6 +148,29 @@ func split(s string) []string {
 	return out
 }
 
+// Match abbreviations as entire academic terms only. Applying these to names,
+// addresses or institutions can change the identity of a requested person.
+func academicTerms(value string) string {
+	terms := split(value)
+	for i, term := range terms {
+		switch clean(term) {
+		case "cs", "comp sci", "compsci", "computer sciences":
+			terms[i] = "Computer science"
+		case "ml":
+			terms[i] = "Machine learning"
+		case "ai":
+			terms[i] = "Artificial intelligence"
+		case "nlp":
+			terms[i] = "Natural language processing"
+		case "hci":
+			terms[i] = "Human computer interaction"
+		case "eecs":
+			terms[i] = "Electrical engineering and computer sciences"
+		}
+	}
+	return strings.Join(split(strings.Join(terms, ",")), ", ")
+}
+
 var unsafeField = regexp.MustCompile(`(?i)@|://|www\.|[\x00-\x1f\x7f]`)
 var digestForm = regexp.MustCompile("^[a-f0-9]{64}$")
 var badQuery = errors.New("invalid search criteria")
@@ -160,6 +184,7 @@ func validate(raw Query) (*search, error) {
 			return nil, badQuery
 		}
 	}
+	raw.Topics, raw.Keywords = academicTerms(raw.Topics), academicTerms(raw.Keywords)
 	s := &search{Query: raw, topics: split(raw.Topics), keywords: split(raw.Keywords), targets: split(raw.Targets), orgs: split(raw.Institution), roles: split(raw.Roles), locations: split(raw.Locations), excluded: split(raw.Exclude), sources: map[string]bool{}, seen: map[string]bool{}}
 	if len(s.orgs) > 3 || len(s.topics)+len(s.targets) == 0 || len(s.roles) == 0 {
 		return nil, badQuery

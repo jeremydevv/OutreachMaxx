@@ -1,14 +1,15 @@
-import { useRef } from 'react'
+import { ExperienceEditor, type EntrySelection } from './ExperienceEditor'
 import { defaultHighlights, mergeTerms } from './education'
-import { experienceHints } from './experience'
+import { experiences, hasDetails, experienceHints } from './experience'
 import { fieldLimits } from './documentFacts'
 import { Glyph } from './Glyph'
 import type { Profile } from './model'
 import { TokenField } from './TokenField'
 import { skills, terms, uniqueTerms } from './tokens'
-import { Action, Control } from './UI'
+import { Action } from './UI'
 
 interface Props {
+  selection: EntrySelection
   profile: Profile
   onChange: (value: Profile) => void
   importDocument: () => void
@@ -17,20 +18,18 @@ interface Props {
 }
 
 export function SkillsStep({
+  selection,
   profile,
   onChange,
   importDocument,
   next,
   back
 }: Props): React.JSX.Element {
-  const inputs = useRef<HTMLTextAreaElement[]>([])
   const selected = profile.draftFields ?? defaultHighlights
   const { options, course } = experienceHints(profile)
   const tags = terms(profile.skills || '')
-  const projects = profile.projects.split(/\r?\n/)
-  const hasProjects = !!profile.projects.trim()
+  const hasProjects = experiences(profile).some(hasDetails)
   const hasSkills = !!tags.length
-  const remaining = fieldLimits.projects - profile.projects.length
   const source = (field: 'skills' | 'projects'): React.ReactNode => {
     const origin = profile.origins?.[field]
     return origin ? (
@@ -65,9 +64,6 @@ export function SkillsStep({
       </label>
     )
   }
-  function focusRow(row: number): void {
-    requestAnimationFrame(() => inputs.current[row]?.focus())
-  }
   const projectPrompt = course
     ? 'What did you make or investigate in ' + course + '?'
     : profile.level === 'High school'
@@ -93,6 +89,7 @@ export function SkillsStep({
           </div>
           <TokenField
             label="Skills"
+            directory="skill"
             values={tags}
             onChange={(values) => update('skills', values.join(', '))}
             suggestions={uniqueTerms([...options, ...skills])}
@@ -129,49 +126,7 @@ export function SkillsStep({
           <p>
             {hasProjects ? 'Focus each entry on your contribution and its outcome.' : projectPrompt}
           </p>
-          {projects.map((value, i) => (
-            <div key={i} className="ox-project-entry ox-field">
-              <textarea
-                ref={(el) => {
-                  if (el) inputs.current[i] = el
-                }}
-                rows={projects.length === 1 ? 3 : 2}
-                maxLength={Math.max(value.length, remaining + value.length)}
-                aria-label={'Project ' + (i + 1)}
-                placeholder="What did you do, how did you do it, and what changed?"
-                value={value}
-                onChange={(e) => {
-                  const updated = projects.slice()
-                  updated[i] = e.target.value.replace(/[\r\n]+/g, ' ')
-                  update('projects', updated.join('\n'))
-                }}
-              />
-              {projects.length > 1 && (
-                <Control
-                  icon="close"
-                  label={'Remove project ' + (i + 1)}
-                  onClick={() => {
-                    update('projects', projects.filter((_, n) => n !== i).join('\n'))
-                    focusRow(Math.min(i, projects.length - 2))
-                  }}
-                />
-              )}
-            </div>
-          ))}
-          <div className="ox-experience-tools">
-            <button
-              type="button"
-              className="ox-link"
-              disabled={remaining < 2 || !projects.every((v) => v.trim())}
-              onClick={() => {
-                update('projects', [...projects, ''].join('\n'))
-                focusRow(projects.length)
-              }}
-            >
-              <Glyph name="plus" size={16} /> Add another project
-            </button>
-            <span>{remaining} characters left</span>
-          </div>
+          <ExperienceEditor profile={profile} onChange={onChange} selection={selection} />
         </section>
       </div>
       <div className="ox-modal-foot ox-experience-foot">

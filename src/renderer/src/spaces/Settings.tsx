@@ -63,6 +63,11 @@ function Toggle({
   )
 }
 
+declare global {
+  interface Window {
+    checkDesktopUpdates?: () => void
+  }
+}
 export function Settings(): React.JSX.Element {
   const { data, update, notify, live } = useWorkspace()
   const prefs = data.prefs
@@ -323,6 +328,18 @@ export function Settings(): React.JSX.Element {
                 Manage contributions
               </Action>
             </div>
+          </div>
+        </div>
+      )}
+      {window.checkDesktopUpdates && (
+        <div className="ox-setting-section">
+          <div>
+            <h2>App updates</h2>
+          </div>
+          <div>
+            <Action size="small" onClick={window.checkDesktopUpdates}>
+              Check for Updates…
+            </Action>
           </div>
         </div>
       )}

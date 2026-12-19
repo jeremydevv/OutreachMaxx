@@ -1,4 +1,5 @@
-import { ipcMain, shell, type BrowserWindow } from 'electron'
+import { shell } from './platform'
+import type { DesktopSession } from './session'
 import * as workspace from './workspace'
 import * as email from './email-service'
 import { configureOAuthClient } from './oauth-config'
@@ -6,7 +7,7 @@ import { publicSource } from './outreach-domain'
 import * as desk from './desk-service'
 import { aiActive, onAiActivity } from './ai-activity'
 
-export function registerOutreach(window: BrowserWindow): void {
+export function registerOutreach(window: DesktopSession): void {
   const handlers: Record<string, (...args: never[]) => unknown> = {
     'desk:get': desk.getDesk,
     'desk:ai-active': aiActive,
@@ -32,10 +33,7 @@ export function registerOutreach(window: BrowserWindow): void {
     'workspace:source': (url: string) => shell.openExternal(publicSource(url))
   }
   for (const [channel, fn] of Object.entries(handlers)) {
-    ipcMain.removeHandler(channel)
-    ipcMain.handle(channel, async (event, ...args) => {
-      if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame)
-        throw new Error('Unavailable')
+    window.handle(channel, async (...args: never[]) => {
       if (JSON.stringify(args).length > 60000) throw new Error('This request is too large.')
       try {
         return await fn(...(args as never[]))
@@ -52,10 +50,9 @@ export function registerOutreach(window: BrowserWindow): void {
   const unsubscribeAi = onAiActivity((active) => {
     if (!window.isDestroyed()) window.webContents.send('desk:ai-activity', active)
   })
-  window.on('closed', () => {
+  window.onClose(() => {
     desk.stopResearch()
     unsubscribeAi()
     email.cancelEmailConnection()
-    for (const channel of Object.keys(handlers)) ipcMain.removeHandler(channel)
   })
 }

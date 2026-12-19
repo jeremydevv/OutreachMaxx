@@ -22,7 +22,8 @@ defaults:
 
 jobs:
   verify:
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: [self-hosted, Linux, X64, omx-build]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,7 +39,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run build
       - run: npm test
-      - run: ./node_modules/.bin/playwright install --with-deps chromium webkit
+      - run: ./node_modules/.bin/playwright install chromium webkit
       - name: Desktop and mobile in Chromium
         run: node tests/browser.mjs
       - name: Desktop and mobile in WebKit
@@ -49,7 +50,7 @@ jobs:
       github.repository == 'jeremydevv/OutreachMaxx' &&
       (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy)) &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development')
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, omx-publisher]
     timeout-minutes: 3
     permissions: {}
     environment:
@@ -78,7 +79,7 @@ jobs:
   deploy:
     needs: deployment-access
     if: needs.deployment-access.outputs.ready == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, omx-publisher]
     timeout-minutes: 12
     concurrency:
       group: website-${{ github.ref }}

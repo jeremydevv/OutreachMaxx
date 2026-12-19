@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { publishState } from './publish-state.mjs'
 const path = process.env.OUTREACH_TEST_STATE!
 function state(): Record<string, unknown> {
   return JSON.parse(readFileSync(path, 'utf8'))
@@ -25,7 +26,9 @@ export async function submitMail(
   const s = state()
   const sends = (s.sends ?? []) as unknown[]
   sends.push({ account: a, draft: d })
-  writeFileSync(path, JSON.stringify({ ...s, sends }))
+  publishState(path, { ...s, sends })
+  // Interrupted-send coverage pauses after acceptance and before a receipt.
+  if (s.holdSubmission) await new Promise<void>(() => {})
   if (s.unconfirmed) throw new SubmissionError('No receipt.', true)
   return 'fixture-accepted'
 }

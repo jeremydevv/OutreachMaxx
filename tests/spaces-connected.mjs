@@ -1,9 +1,13 @@
+import { publishState } from './fixtures/publish-state.mjs'
+import { PNG } from 'pngjs'
+import { captionProblem, layout } from './desktop/layout.mjs'
+import { providers } from './desktop/providers.mjs'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { _electron } from 'playwright'
-import { mkdtemp, mkdir, writeFile, readFile, symlink, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, readFile, symlink, rm, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
@@ -12,111 +16,82 @@ import { exampleDocuments } from './spaces-fixtures.mjs'
 
 const require = createRequire(import.meta.url)
 const root = resolve('.')
-const dir = await mkdtemp(join(tmpdir(), 'omx-connected-'))
-const out = resolve('artifacts/spaces-live/connected')
+const native = process.argv.includes('--tauri') ? await import('./desktop/journey.mjs') : undefined
+const compare = process.argv.includes('--compare')
+const x11 = compare && process.platform === 'linux' && process.env.OMX_TEST_X11_CAPTURE === '1'
+const dir = await mkdtemp(join(tmpdir(), native ? 'omx-tauri-' : 'omx-connected-'))
+const reviewUpdates = process.argv.includes('--review-updates') || (!native && !compare)
+const artifacts = reviewUpdates
+  ? 'artifacts/desktop-review' + (process.env.OMX_TEST_DARK ? '-dark' : '')
+  : process.argv.includes('--undo-attachment')
+    ? 'artifacts/desktop-undo'
+    : process.argv.includes('--interrupt-send')
+      ? 'artifacts/desktop-interrupted'
+      : process.env.OMX_TEST_DARK
+        ? 'artifacts/desktop-dark'
+        : 'artifacts/desktop'
+const out = resolve(
+  native
+    ? join(artifacts, 'tauri')
+    : compare || process.argv.includes('--review-updates')
+      ? join(artifacts, 'electron')
+      : 'artifacts/spaces-live/connected'
+)
 const fixture = join(dir, 'fixture.json')
 await mkdir(out, { recursive: true })
+if (compare) {
+  for (const file of await readdir(out))
+    if (/^\d[\w-]*\.(png|json)$/.test(file)) await rm(join(out, file))
+}
 await mkdir(join(dir, 'main'))
 await mkdir(join(dir, 'data'))
 await writeFile(fixture, '{}', { mode: 0o600 })
 const read = async () => JSON.parse(await readFile(fixture, 'utf8'))
-const change = async (next) => writeFile(fixture, JSON.stringify({ ...(await read()), ...next }))
-await symlink(join(root, 'out/preload'), join(dir, 'preload'))
-await symlink(join(root, 'out/renderer'), join(dir, 'renderer'))
-await build({
-  stdin: {
-    resolveDir: root,
-    loader: 'ts',
-    contents: [
-      'import "./tests/fixtures/spaces-providers.mjs";',
-      'import "./src/main/index.ts";',
-      'import {updateCredentials} from "./src/main/credentials.ts";',
-      'globalThis.activateSyntheticMember=()=>updateCredentials(r=>{r.account={token:"A".repeat(43),expires:Math.floor(Date.now()/1000)+3600,origin:"https://dev.outreachmaxx.org"}})'
-    ].join('\n')
-  },
-  bundle: true,
-  platform: 'node',
-  format: 'cjs',
-  outfile: join(dir, 'main/index.cjs'),
-  external: ['electron'],
-  plugins: [
-    {
-      name: 'isolated-services',
-      setup(b) {
-        b.onResolve({ filter: /icon\.png\?asset$/ }, () => ({
-          path: 'asset',
-          namespace: 'synthetic'
-        }))
-        b.onResolve(
-          { filter: /^\.\/(secure-storage|mail-adapters|desk-ai|email-service|directory-device)$/ },
-          ({ path }) => ({
-            path: join(
-              root,
-              'tests/fixtures/',
-              ({ './email-service': 'spaces-oauth', './mail-adapters': 'desk-mail' }[path] ||
-                path.slice(2)) + '.ts'
-            )
-          })
-        )
-        b.onResolve({ filter: /^\.\/reach$/ }, () => ({ path: 'reach', namespace: 'synthetic' }))
-        b.onResolve({ filter: /^node:https$/ }, (args) =>
-          args.importer.endsWith('spaces-profile.ts')
-            ? { path: 'public', namespace: 'synthetic' }
-            : undefined
-        )
-        b.onLoad({ filter: /.*/, namespace: 'synthetic' }, ({ path }) => {
-          if (path === 'asset')
-            return {
-              contents: 'export default ' + JSON.stringify(join(root, 'resources/icon.png'))
-            }
-          if (path === 'public')
-            return {
-              contents: [
-                'import {EventEmitter} from "node:events"; import {Readable} from "node:stream";',
-                'export function request(url,settings,done){const req=new EventEmitter(); req.end=()=>{',
-                'const photo=url.pathname.endsWith(".png"); const html="<html><body><article><h1>Ari Widget</h1> <p>Professor, Fixture University</p> <a href=mailto:ari@fixture.edu>ari@fixture.edu</a><a href=https://linkedin.com/in/ari-widget>Profile</a><p>2018–2022 Researcher at Test Labs</p><img alt=\\"Ari Widget\\" src=/ari.png></article></body></html>";',
-                'const r=Readable.from([photo?require("node:fs").readFileSync(' +
-                  JSON.stringify(join(root, 'resources/icon.png')) +
-                  '):Buffer.from(html)]); r.headers={"content-type":photo?"image/png":"text/html"};r.statusCode=200;done(r)}; return req}'
-              ].join('\n')
-            }
-          return {
-            resolveDir: root,
-            contents: [
-              'import {runner,verifyFacultyProfile,helperDirectory} from "./tests/fixtures/reach.ts";',
-              'export {verifyFacultyProfile,helperDirectory};',
-              'export const runReach=runner({facultyPages:' +
-                JSON.stringify([
-                  {
-                    name: 'Ari Widget',
-                    institution: 'Fixture University',
-                    url: 'https://fixture.edu/people/ari',
-                    emails: ['ari@fixture.edu'],
-                    researchExcerpt: 'Public field work on river sampling in local watersheds.'
-                  },
-                  {
-                    name: 'Bea Test',
-                    institution: 'Fixture University',
-                    url: 'https://fixture.edu/people/bea',
-                    emails: ['bea@fixture.edu'],
-                    researchExcerpt: 'Studies recognition and recall in memory tasks.'
-                  }
-                ]) +
-                '})'
-            ].join('\n')
-          }
-        })
-      }
+const change = async (next) => publishState(fixture, { ...(await read()), ...next })
+const holdReference = reviewUpdates && !native
+if (holdReference) {
+  providers.unshift({
+    name: 'pause-reference-review',
+    setup(build) {
+      build.onResolve({ filter: /^\.\/spaces-store$/ }, ({ importer }) =>
+        importer.endsWith('spaces-ipc.ts')
+          ? { path: join(root, 'tests/fixtures/review-store.mjs') }
+          : undefined
+      )
     }
-  ]
-})
-// X11 needs a mapped window for Chromium to capture frames under Xvfb.
-await writeFile(
-  join(dir, 'launch.cjs'),
-  'const {app}=require("electron");app.setPath("appData",' +
-    JSON.stringify(join(dir, 'data')) +
-    ');app.on("browser-window-created",(_,w)=>{w.webContents.setBackgroundThrottling(false);if(process.platform!=="linux")w.show=()=>{}});require("./main/index.cjs")'
-)
+  })
+}
+if (native) await native.fixture(dir)
+else {
+  const buildDir = join(root, compare ? '.runtime/desktop/reference-build' : 'out')
+  await symlink(join(buildDir, 'preload'), join(dir, 'preload'))
+  await symlink(join(buildDir, 'renderer'), join(dir, 'renderer'))
+  await build({
+    stdin: {
+      resolveDir: root,
+      loader: 'ts',
+      contents: [
+        'import "./tests/fixtures/spaces-providers.mjs";',
+        'import "./src/main/index.ts";',
+        'import {updateCredentials} from "./src/main/credentials.ts";',
+        'globalThis.activateSyntheticMember=()=>updateCredentials(r=>{r.account={token:"A".repeat(43),expires:Math.floor(Date.now()/1000)+3600,origin:"https://dev.outreachmaxx.org"}})'
+      ].join('\n')
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    outfile: join(dir, 'main/index.cjs'),
+    external: ['electron'],
+    plugins: providers
+  })
+  // X11 needs a mapped window for Chromium to capture frames under Xvfb.
+  await writeFile(
+    join(dir, 'launch.cjs'),
+    'const {app}=require("electron");app.setPath("appData",' +
+      JSON.stringify(join(dir, 'data')) +
+      ');app.on("browser-window-created",(_,w)=>{w.webContents.setBackgroundThrottling(false);if(process.platform!=="linux")w.show=()=>{}});require("./main/index.cjs")'
+  )
+}
 // Route test directory requests to an
 // ephemeral local Worker. The production app has no URL override.
 const cleanups = []
@@ -161,7 +136,61 @@ async function isolatedWorker() {
   return fixture
 }
 let app, page
+// Hold the real single-use registration while the selection or attachment
+// changes. The sandboxed reference pauses in its fixture service and the
+// native test client pauses at its test-only bridge to the same service.
+async function holdReview() {
+  if (!native) {
+    await app.evaluate(() => {
+      globalThis.pendingReview = { gate: Promise.withResolvers(), recipients: [], completed: [] }
+    })
+    return
+  }
+  await page.evaluate(() => {
+    const api = window.outreachmaxx.spaces
+    const original = api.prepare
+    const recipients = []
+    const completed = []
+    const gate = new Promise((release) => {
+      window.heldReview = { release, recipients, completed, original }
+    })
+    api.prepare = async (entries) => {
+      recipients.push(entries.map((entry) => entry.person.email))
+      if (recipients.length === 1) await gate
+      const tokens = await original(entries)
+      completed.push(entries.length)
+      return tokens
+    }
+  })
+}
+async function waitForReview() {
+  await wait(
+    () =>
+      native
+        ? page.evaluate(() => window.heldReview.recipients.length === 1)
+        : app.evaluate(() => globalThis.pendingReview.recipients.length === 1),
+    'Missing review registration'
+  )
+}
+async function finishReview(name) {
+  if (native) await page.evaluate(() => window.heldReview.release())
+  else await app.evaluate(() => globalThis.pendingReview.gate.resolve())
+  await wait(async () => !(await button(name).isDisabled()), 'Replacement review was not ready')
+  if (!native)
+    return app.evaluate(() => {
+      const { recipients, completed } = globalThis.pendingReview
+      delete globalThis.pendingReview
+      return { recipients, completed }
+    })
+  return page.evaluate(() => {
+    const { recipients, completed, original } = window.heldReview
+    window.outreachmaxx.spaces.prepare = original
+    delete window.heldReview
+    return { recipients, completed }
+  })
+}
 const errors = []
+const nativeErrors = []
 const button = (name) => page.getByRole('button', { name, exact: typeof name === 'string' })
 const click = async (name) => button(name).click()
 const text = (s) => page.getByText(s, { exact: typeof s === 'string' }).first()
@@ -178,45 +207,187 @@ const wait = async (test, description) => {
   throw Error(description)
 }
 const boot = async () => {
-  app = await _electron.launch({
-    executablePath: require('electron'),
-    args: [
-      ...(process.platform === 'linux' ? ['--ozone-platform=x11', '--disable-gpu'] : []),
-      join(dir, 'launch.cjs')
-    ],
-    env: {
-      ...process.env,
-      OUTREACH_GMAIL_CLIENT_ID: '',
-      OUTREACH_GMAIL_CLIENT_SECRET: '',
-      OUTREACH_OUTLOOK_CLIENT_ID: '',
-      OUTREACH_TEST_STATE: fixture,
-      OUTREACH_DIRECTORY_FIXTURE: port ? String(port) : ''
-    },
-    timeout: 30000
-  })
-  page = await app.firstWindow()
-  page.setDefaultTimeout(process.env.CI ? 15000 : 4800)
-  page.on('pageerror', (e) => errors.push(e.message))
-  if (process.platform === 'linux') await page.bringToFront()
-  await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  if (native) {
+    const session = await native.openJourney(dir, port)
+    app = session.app
+    nativeErrors.push(app.errors)
+    page = session.page
+    if (x11) await page.setViewportSize({ width: 1920, height: 1080 })
+  } else {
+    app = await _electron.launch({
+      executablePath: require('electron'),
+      args: [
+        ...(process.platform === 'linux' ? ['--ozone-platform=x11', '--disable-gpu'] : []),
+        join(dir, 'launch.cjs')
+      ],
+      env: {
+        ...process.env,
+        OUTREACH_GMAIL_CLIENT_ID: '',
+        OUTREACH_GMAIL_CLIENT_SECRET: '',
+        OUTREACH_OUTLOOK_CLIENT_ID: '',
+        OUTREACH_TEST_STATE: fixture,
+        OUTREACH_DIRECTORY_FIXTURE: port ? String(port) : ''
+      },
+      timeout: 30000
+    })
+    page = await app.firstWindow()
+    page.setDefaultTimeout(process.env.CI ? 15000 : 4800)
+    page.on('pageerror', (e) => errors.push(e.message))
+    if (process.platform === 'linux') await page.bringToFront()
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.emulateMedia({
+      reducedMotion: 'reduce',
+      colorScheme: process.env.OMX_TEST_DARK ? 'dark' : 'light'
+    })
+    if (compare)
+      await page.addStyleTag({
+        content:
+          '*,*::before,*::after,*::backdrop{animation:none!important;transition:none!important;caret-color:transparent!important}'
+      })
+  }
   await button('Continue locally').waitFor()
+  if (compare) await snap('00-signin')
   await page.evaluate(() => localStorage.setItem('desktop-view', 'classic'))
   await click('Continue locally')
   await page.locator('.spaces-app').waitFor()
   assert.equal(await button(/^(Classic workspace|Open Spaces)$/).count(), 0)
   assert.equal(await page.locator('.om-view-switch').count(), 0)
 }
-async function snap(name) {
-  await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(
-    () =>
-      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+async function displayMode(full) {
+  if (native) await app.send('display-mode', { full })
+  else
+    await app.evaluate(({ BrowserWindow }, value) => {
+      BrowserWindow.getAllWindows()[0].webContents.send('window:fullscreen', value)
+    }, full)
+  await wait(
+    async () =>
+      (await page.evaluate(() =>
+        document.documentElement.hasAttribute('data-native-fullscreen')
+      )) === full,
+    'fullscreen event not handled'
   )
-  await page.screenshot({ path: join(out, name + '.png'), animations: 'disabled', timeout: 15000 })
+}
+
+async function snap(name) {
+  // Capture both engines at rest, including when a dialog appears directly
+  // underneath the pointer that opened it in the Playwright reference.
+  if (compare && !native) await page.mouse.move(0, 0)
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+  if (!native)
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    )
+  if (compare) {
+    await new Promise((resolve) => setTimeout(resolve, 120))
+    // The profile request starts after 450 ms. Both hosts must show the
+    // downloaded fixture photo and persist it before we close and reopen.
+    if (name === '05-personal')
+      await wait(
+        () =>
+          page.evaluate(() => {
+            const photo = document.querySelector('.ox-detail-title img')
+            return !!photo?.complete && photo.naturalWidth > 0
+          }),
+        'Contact photo was not decoded'
+      )
+    // A mailbox refresh (180 ms) can queue a second draft save after the
+    // first acknowledgment. Wait for a quiet interval across both timers.
+    let savedSince
+    await wait(async () => {
+      const states = await page.evaluate(() =>
+        [...document.querySelectorAll('.ox-draft-saved')].map((el) => el.textContent.trim())
+      )
+      if (!states.length) return true
+      if (states.some((state) => state !== 'Saved')) savedSince = undefined
+      else savedSince ??= Date.now()
+      return savedSince !== undefined && Date.now() - savedSince >= 240
+    }, 'Draft did not finish saving on ' + name)
+    await writeFile(join(out, name + '.json'), JSON.stringify(await page.evaluate(layout)))
+  }
+  if (!native || process.platform === 'darwin' || x11) {
+    const file = join(out, name + '.png')
+    // Chromium can submit a blank preview tile after an offscreen resize
+    // even when the layout and fonts are ready. Require real text contrast
+    // inside the card title. Never substitute pixels from another frame.
+    const title =
+      compare && /^02a-(?:entry|experience|profile)/.test(name)
+        ? await page.evaluate(() => {
+            const box = document.querySelector('.ox-setup-paper strong')?.getBoundingClientRect()
+            if (!box?.width || !box.height || document.querySelector('dialog:modal')) return null
+            return [
+              box.left / innerWidth,
+              box.top / innerHeight,
+              box.right / innerWidth,
+              box.bottom / innerHeight
+            ]
+          })
+        : null
+    await wait(async () => {
+      await page.screenshot({
+        path: file,
+        animations: 'disabled',
+        timeout: 15000
+      })
+      if (!title) return true
+      const { data, width, height } = PNG.sync.read(await readFile(file))
+      const [left, top, right, bottom] = title
+      let min = 255,
+        max = 0
+      for (let y = Math.max(0, Math.ceil(top * height)); y < Math.min(height, bottom * height); y++)
+        for (
+          let x = Math.max(0, Math.ceil(left * width));
+          x < Math.min(width, right * width);
+          x++
+        ) {
+          const value = data[4 * (y * width + x) + 1]
+          min = Math.min(min, value)
+          max = Math.max(max, value)
+          if (max - min >= 80) return true
+        }
+      return false
+    }, 'The setup preview did not paint on ' + name)
+  }
+  if (native && process.platform === 'win32')
+    assert.equal(await page.evaluate(captionProblem), null, 'Window controls on ' + name)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   assert.ok(overflow <= 1, 'overflow ' + name + ' ' + overflow)
   console.log('Checked ' + name)
+  if (!compare || (process.platform !== 'darwin' && !x11)) return
+  if (
+    [
+      '01-drafting',
+      '02-accounts',
+      '02a-profile',
+      '03-reach',
+      '04-results',
+      '07-review',
+      '09-inbox',
+      '10-settings',
+      '17-home'
+    ].includes(name)
+  ) {
+    await displayMode(true)
+    try {
+      await snap(name + '-fullscreen')
+    } finally {
+      await displayMode(false)
+    }
+  }
+  if (name === '11-compact') {
+    for (const [label, width, height] of [
+      ['minimum', 800, 600],
+      ['laptop', 1440, 900]
+    ]) {
+      await page.setViewportSize({ width, height })
+      await snap(name + '-' + label)
+    }
+    await page.setViewportSize({ width: 1120, height: 760 })
+  }
 }
 async function chooseKey(name, key) {
   await controls(page).choose('AI provider', new RegExp('^' + name))
@@ -224,7 +395,7 @@ async function chooseKey(name, key) {
   await click('Verify and save')
   await dialog().waitFor({ state: 'hidden' })
 }
-try {
+async function runConnected() {
   if (process.argv.includes('--directory')) directory = await isolatedWorker()
   await boot()
   await page.getByRole('heading', { name: 'AI assistance' }).waitFor()
@@ -264,7 +435,9 @@ try {
       await click('Save and connect')
     }
     await text(email).waitFor()
-    const profile = await app.evaluate(({ app }) => app.getPath('userData'))
+    const profile = native
+      ? join(dir, 'profile')
+      : await app.evaluate(({ app }) => app.getPath('userData'))
     const registration = await readFile(join(profile, 'oauth-clients.json'), 'utf8')
     assert.ok(!registration.includes('fixture-only-secret'))
     assert.ok(JSON.parse(registration).OUTREACH_GMAIL_CLIENT_SECRET_ENCRYPTED)
@@ -279,6 +452,12 @@ try {
     return mail.accounts.find((a) => a.id === mail.defaultId)?.email === 'school@example.test'
   }, 'school default')
   await snap('02-accounts')
+  // The connection notice is already captured. Dismiss it before editing
+  // the profile so its timeout cannot fall between two comparison shots.
+  if (compare)
+    await page.evaluate(() => {
+      document.querySelector('.ox-toast[data-show="true"] [aria-label="Dismiss"]')?.click()
+    })
   await click('Continue')
   await click(/Import résumé or transcript/)
   await label('Choose documents').setInputFiles({
@@ -354,15 +533,130 @@ try {
   await click('Attach to 1 draft')
   await button('Remove attachment').waitFor()
   await label('Select all drafts').check()
+  if (reviewUpdates) {
+    await label('Search drafts').fill('Ari Widget')
+    assert(await label('Select draft for Ari Widget').isChecked())
+    assert.equal(await label('Select draft for Bea Test').count(), 0)
+    await click('Clear search drafts')
+    assert(await label('Select draft for Ari Widget').isChecked())
+    assert(!(await label('Select draft for Bea Test').isChecked()))
+    await snap('06a-draft-selection')
+    await label('Select draft for Bea Test').check()
+    console.log('Draft filtering kept visible checks and removed the hidden recipient.')
+  }
   await click('Review batch')
+  if (native && process.argv.includes('--undo-attachment')) {
+    const send = button('Send 2 emails')
+    await wait(async () => !(await send.isDisabled()), 'Initial review was not ready')
+    assert(await page.evaluate(() => !!document.querySelector('.ox-confirm-mail .ox-attachment')))
+    // Undo can run inside the modal. Hold the replacement approval so this
+    // checks the disabled state as well as the two envelopes that leave it.
+    await page.evaluate(() => {
+      const api = window.outreachmaxx.spaces
+      const original = api.prepare
+      const held = new Promise((release) => {
+        window.recheck = { release, original }
+      })
+      api.prepare = async (entries) => {
+        window.recheck.files = entries.map((item) => !!item.attachment)
+        await held
+        return original(entries)
+      }
+    })
+    await click('Undo')
+    await wait(
+      () => page.evaluate(() => !!window.recheck.files),
+      'Undo failed to request an updated review'
+    )
+    assert(await send.isDisabled())
+    assert.deepEqual(
+      await page.evaluate(() => ({
+        editor: !!document.querySelector('.ox-editor .ox-attachment'),
+        review: !!document.querySelector('.ox-confirm-mail .ox-attachment'),
+        files: window.recheck.files
+      })),
+      { editor: false, review: false, files: [false, false] }
+    )
+    assert.equal((await read()).sends, undefined)
+    await page.evaluate(() => {
+      window.outreachmaxx.spaces.prepare = window.recheck.original
+      window.recheck.release()
+      delete window.recheck
+    })
+    await click('Send 2 emails')
+    await wait(async () => (await read()).sends?.length === 2, 'Missing simulated submissions')
+    const sent = (await read()).sends
+    assert.deepEqual(
+      sent.map(({ draft }) => draft.attachments),
+      [[], []]
+    )
+    assert.deepEqual(sent.map(({ draft }) => draft.to).sort(), people.map((p) => p.email).sort())
+    console.log('PASS Undo invalidated the open review. Both simulated emails had no attachments.')
+    return
+  }
   await snap('07-review')
   await click('Edit')
   assert.equal((await read()).sends, undefined)
   await label('Email body').fill(
     'An edited question about the river sampling project. Could I help with field observations?'
   )
+  // Hold the first registration across a selection change. Both batches
+  // still go through the native service with the isolated provider.
+  const overlap = (native && !process.argv.includes('--interrupt-send')) || holdReference
+  if (overlap) await holdReview()
   await click('Review batch')
+  if (native && process.argv.includes('--interrupt-send')) {
+    await change({ holdSubmission: true })
+    await click('Send 2 emails')
+    await wait(async () => !!(await read()).sends?.length, 'The provider did not receive a message')
+    await app.control('crash')
+    // The renderer may already have started a new worker to refresh status.
+    // Assert the durable recovery transition, not the timing between processes.
+    await wait(async () => {
+      try {
+        return (await api()).mail.deliveries.some((d) => d.status === 'unknown')
+      } catch {
+        return false
+      }
+    }, 'Missing uncertain delivery state after interruption')
+    const recovered = (await api()).mail.deliveries
+    assert.deepEqual(
+      recovered.map((d) => d.status),
+      ['unknown']
+    )
+    assert.equal((await read()).sends.length, 1)
+    await change({ holdSubmission: false, checkSent: true })
+    await page.evaluate(() => window.outreachmaxx.syncMail())
+    await wait(
+      async () => (await api()).mail.deliveries.some((d) => d.status === 'sent'),
+      'Missing receipt after Sent sync'
+    )
+    assert.equal((await read()).sends.length, 1)
+    await app.close()
+    await boot()
+    assert.deepEqual(
+      (await api()).mail.deliveries.map((d) => d.status),
+      ['sent']
+    )
+    assert.equal((await read()).sends.length, 1)
+    console.log(
+      'PASS interrupted batch. One accepted message, no retry or second delivery, recovered from Sent.'
+    )
+    return
+  }
+  if (overlap) await waitForReview()
   await dialog().getByRole('checkbox').last().uncheck()
+  if (overlap) {
+    await dialog().getByText('Checking selection…').waitFor()
+    assert(await button('Send 1 email').isDisabled())
+    if (reviewUpdates) await snap('07a-change')
+    assert.deepEqual(await finishReview('Send 1 email'), {
+      recipients: [['ari@fixture.edu', 'bea@fixture.edu'], ['ari@fixture.edu']],
+      completed: [2, 1]
+    })
+    assert.equal((await read()).sends, undefined)
+    console.log('Overlapping review registered only the final selection for confirmation.')
+  }
   await click('Send 1 email')
   await wait(async () => !!(await read()).sends?.length, 'No fixture delivery')
   await wait(
@@ -384,7 +678,28 @@ try {
   await click(/^Inbox/)
   await click('Sync mail')
   await text(/Can we meet/).waitFor()
+  if (compare)
+    await wait(
+      () =>
+        page.evaluate(() =>
+          document
+            .querySelector('.ox-toast[data-show="true"]')
+            ?.textContent.includes('Mail is up to date')
+        ),
+      'Missing mail sync confirmation'
+    )
   await snap('09-inbox')
+  // The Inbox pair includes the sync notice. Dismiss it before moving on
+  // so its timer cannot expire halfway through comparing the profile.
+  if (compare) {
+    await page.evaluate(() => {
+      document.querySelector('.ox-toast[data-show="true"] [aria-label="Dismiss"]')?.click()
+    })
+    await wait(
+      () => page.evaluate(() => !document.querySelector('.ox-toast[data-show="true"]')),
+      'Mail sync confirmation stayed open'
+    )
+  }
   await click(/^Fixture University/)
   await text('2018–2022 Researcher at Test Labs').waitFor()
   await text('https://linkedin.com/in/ari-widget').waitFor()
@@ -502,21 +817,56 @@ try {
   await click('Dark')
   await page.setViewportSize({ width: 1120, height: 760 })
   await snap('11-compact')
-  if (process.platform === 'linux') await page.bringToFront()
+  if (!native && process.platform === 'linux') await page.bringToFront()
   await page.setViewportSize({ width: 1920, height: 1080 })
   await click(/^Inbox/)
   await click('Reply')
   assert.equal(await controls(page).combo('Sending account').isDisabled(), true)
   assert.match(await controls(page).combo('Sending account').innerText(), /school@example.test/)
-  await label('Email body').fill('Wednesday works well for me. Would 3 pm fit your schedule?')
-  await click('Review email')
-  await click(/^Send (email|and next)$/)
-  await wait(async () => (await read()).sends?.length === 2, 'Reply not sent')
-  const reply = (await read()).sends.at(-1)
-  assert.equal(reply.account.id, before)
-  assert.equal(reply.draft.inReplyTo, '<reply-1@fixture>')
-  assert.equal(reply.draft.projectId, sent[0].draft.projectId)
-  await app.evaluate(() => globalThis.activateSyntheticMember())
+  if (reviewUpdates) {
+    const originalReply = 'Wednesday works well for me. Would 3 pm fit your schedule?'
+    await label('Email body').fill(originalReply)
+    await click('Review email')
+    await wait(
+      async () => !(await button(/^Send (email|and next)$/).isDisabled()),
+      'Missing reply approval'
+    )
+    await change({ replyNumber: 2, replyBody: 'Could we make it Friday instead?' })
+    await page.evaluate(async () => {
+      await window.outreachmaxx.syncMail()
+    })
+    await dialog().getByRole('button', { name: 'Read reply' }).waitFor()
+    await dialog().getByText('New reply from Ari Widget').waitFor()
+    assert.equal(await dialog().getByRole('button', { name: /^Send/ }).count(), 0)
+    assert.equal((await read()).sends.length, 1)
+    await snap('11a-new-reply')
+    await click('Read reply')
+    await text(/Could we make it Friday/).waitFor()
+    await click('Open draft')
+    assert.equal(await label('Email body').inputValue(), originalReply)
+    const revisedReply = 'Friday works well for me. Would 3 pm fit your schedule?'
+    await label('Email body').fill(revisedReply)
+    await click('Review email')
+    await click(/^Send (email|and next)$/)
+    await wait(async () => (await read()).sends?.length === 2, 'Reply not sent')
+    const reply = (await read()).sends.at(-1)
+    assert.equal(reply.account.id, before)
+    assert.equal(reply.draft.inReplyTo, '<reply-2@fixture>')
+    assert.equal(reply.draft.body, revisedReply)
+    console.log('A new reply paused review. Only the revised draft reached the latest message.')
+    assert.equal(reply.draft.projectId, sent[0].draft.projectId)
+  } else {
+    await label('Email body').fill('Wednesday works well for me. Would 3 pm fit your schedule?')
+    await click('Review email')
+    await click(/^Send (email|and next)$/)
+    await wait(async () => (await read()).sends?.length === 2, 'Reply not sent')
+    const reply = (await read()).sends.at(-1)
+    assert.equal(reply.account.id, before)
+    assert.equal(reply.draft.inReplyTo, '<reply-1@fixture>')
+    assert.equal(reply.draft.projectId, sent[0].draft.projectId)
+  }
+  if (native) await app.control('member')
+  else await app.evaluate(() => globalThis.activateSyntheticMember())
   await click('Reach')
   await click('Shared directory')
   await click('Share profiles')
@@ -567,10 +917,43 @@ try {
   } else await click('Back')
   await click('Close')
   await click(/^Drafts/)
+  if (reviewUpdates) {
+    await click('Attach file')
+    await click(/^Use profile résumé/)
+    await click('Attach to 1 draft')
+    await button('Remove attachment').waitFor()
+  }
   await change({ unconfirmed: true })
   await click('Review email')
-  await click(/^Send (email|and next)$/)
+  const sendSingle = /^Send (email|and next)$/
+  if (reviewUpdates) {
+    await wait(
+      async () => !(await button(sendSingle).isDisabled()),
+      'Initial single review was not ready'
+    )
+    await dialog().getByText('Resume.txt', { exact: true }).waitFor()
+    await snap('12b-undo-ready')
+    await holdReview()
+    await dialog().getByRole('button', { name: 'Undo', exact: true }).click()
+    await waitForReview()
+    assert.equal(await dialog().getByText('Resume.txt', { exact: true }).count(), 0)
+    assert(await button(sendSingle).isDisabled())
+    assert.equal((await read()).sends.length, 2)
+    await dialog().getByText('Checking email…').waitFor()
+    await snap('12b-undo-pending')
+    assert.deepEqual(await finishReview(sendSingle), {
+      recipients: [['bea@fixture.edu']],
+      completed: [1]
+    })
+  }
+  await click(sendSingle)
   await text(/Delivery is unconfirmed/).waitFor()
+  if (reviewUpdates) {
+    const afterUndo = (await read()).sends.at(-1).draft
+    assert.equal(afterUndo.to, 'bea@fixture.edu')
+    assert.deepEqual(afterUndo.attachments, [])
+    console.log('Undo invalidated the open review. The removed file was absent at delivery.')
+  }
   assert.equal(await label('Email body').getAttribute('readonly'), '')
   assert.equal(await label('Select all drafts').isDisabled(), true)
   assert.equal(await button('Review email').count(), 0)
@@ -642,6 +1025,10 @@ try {
   }
   assert.deepEqual(errors, [])
   console.log('PASS connected Spaces desktop journey. Only isolated fixture providers were used.')
+}
+try {
+  await runConnected()
+  assert.deepEqual(nativeErrors.flat(), [], 'Native renderer errors')
 } catch (e) {
   console.error('Connected failure', e.message, e.stack?.split('\n').slice(0, 4).join('\n'))
   if (page && !page.isClosed()) {
@@ -660,7 +1047,7 @@ try {
   }
   throw e
 } finally {
-  if (app) await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+  if (!native && app) await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
   await app?.close().catch(() => {})
   for (const cleanup of cleanups) await cleanup()
   await rm(dir, { recursive: true, force: true })

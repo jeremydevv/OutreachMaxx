@@ -1,0 +1,33 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "OutreachMaxx",
+  "identifier": "org.outreachmaxx.desktop",
+  "version": "../package.json",
+  "build": {
+    "frontendDist": "../.runtime/desktop/web"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "capabilities": [],
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "category": "Productivity",
+    "icon": ["icons/512x512.png", "../build/icon.icns", "../build/icon.ico"],
+    "resources": {
+      "../.runtime/desktop/runtime/": "runtime/"
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.3"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBENTA2MDcwRENCNUFFRDMKUldUVHJyWGNjR0JRRGVzTlVrZjgraDFXSTNPdUVzN2I0dStON3NaQTU5YkVWSkM2cjdCTWFWK3cK",
+      "requireSignedVersion": true
+    }
+  }
+}

@@ -55,13 +55,23 @@ export function useMenuPosition(
       } else placeMenu(anchor, menu, align)
     }
     position()
-    const observer = new ResizeObserver(() => position())
+    // Matching the trigger width can resize the observed menu itself. Run
+    // the write after delivery so WebKit can finish its current layout pass.
+    let reposition: number | undefined
+    const observer = new ResizeObserver(() => {
+      if (reposition !== undefined) return
+      reposition = window.setTimeout(() => {
+        reposition = undefined
+        position()
+      }, 0)
+    })
     observer.observe(menu)
     observer.observe(anchor)
     window.addEventListener('resize', position)
     document.addEventListener('scroll', position, true)
     return () => {
       observer.disconnect()
+      window.clearTimeout(reposition)
       window.removeEventListener('resize', position)
       document.removeEventListener('scroll', position, true)
     }

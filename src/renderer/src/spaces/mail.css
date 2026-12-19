@@ -562,11 +562,22 @@
     align-items: center;
   }
   & .ox-confirm-footer > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    min-width: 0;
     margin-right: auto;
     font-size: 14px;
   }
-  & .ox-confirm-footer small {
-    margin-top: 3px;
+  & .ox-confirm-footer strong + span {
+    color: var(--muted);
+  }
+  & .ox-review-check:not(:empty) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
   }
 }
 @media (hover: hover) and (pointer: fine) {

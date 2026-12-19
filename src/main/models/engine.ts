@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { request } from 'node:http'
 import { join, dirname } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { modelThreads } from './budget'
 import { modelPath, verifyModel, type Model } from './storage'
 
 export type ModelTask = {
@@ -106,6 +107,7 @@ export class LocalEngine {
     const temp = mkdtempSync('/tmp/omx-')
     const socket = join(temp, 'model.sock')
     const key = randomBytes(32).toString('base64url')
+    const threads = String(modelThreads())
     const child = spawn(
       this.binary,
       [
@@ -127,9 +129,9 @@ export class LocalEngine {
         '--ctx-size',
         '4096',
         '--threads',
-        '4',
+        threads,
         '--threads-batch',
-        '4',
+        threads,
         '--reasoning',
         'off',
         '--log-disable',

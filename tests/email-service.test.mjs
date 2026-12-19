@@ -210,7 +210,7 @@ test('disconnect cannot complete while an OAuth credential commit is pending', a
             contents:
               a.path === 'electron' || a.path === './secure-storage'
                 ? `export const app={getPath:()=>${JSON.stringify(callbackDir)}};export const shell={openExternal:async url=>{globalThis[${JSON.stringify(key)}].url=url}};export const safeStorage={isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s),decryptString:b=>b.toString()}`
-                : `import fs from 'node:fs';export const {readFile,writeFile,mkdir,unlink}=fs.promises;export async function rename(a,b){const s=globalThis[${JSON.stringify(key)}];s.atRename=true;await s.wait;return fs.promises.rename(a,b)}`
+                : `import fs from 'node:fs';export const {readFile,writeFile,mkdir,unlink,chmod}=fs.promises;export async function rename(a,b){const s=globalThis[${JSON.stringify(key)}];s.atRename=true;await s.wait;return fs.promises.rename(a,b)}`
           }))
         }
       }

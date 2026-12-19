@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createHash, randomUUID } from 'node:crypto'
 
-async function harness({ packaged = false } = {}) {
+async function harness({ packaged = false, clients = {} } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'local-mail-oauth-'))
   const key = randomUUID()
   globalThis[key] = { url: null }
@@ -20,7 +20,10 @@ async function harness({ packaged = false } = {}) {
     write: false,
     platform: 'node',
     format: 'esm',
-    define: { 'process.platform': JSON.stringify('darwin') },
+    define: {
+      __DESKTOP_CLIENTS__: JSON.stringify(clients),
+      'process.platform': JSON.stringify('darwin')
+    },
     plugins: [
       {
         name: 'local-fixture',
@@ -277,3 +280,80 @@ for (const packaged of [true, false]) {
     }
   )
 }
+
+test('official Outlook client works without registration and a custom client can be removed', async () => {
+  const h = await harness({ packaged: true, clients: { outlook: microsoftId } })
+  try {
+    const initial = await h.service.getEmailStatus()
+    assert.equal(initial.available.outlook, true)
+    assert.equal(initial.custom.outlook, false)
+    assert.equal(initial.managed.outlook, true)
+    assert.deepEqual(h.service.readOAuthClient('outlook'), { clientId: microsoftId })
+    const custom = randomUUID()
+    await h.service.configureOAuthClient('outlook', { clientId: custom })
+    assert.equal(h.service.readOAuthClient('outlook').clientId, custom)
+    assert.equal((await h.service.getEmailStatus()).custom.outlook, true)
+    await h.service.configureOAuthClient('outlook', null)
+    assert.equal(h.service.readOAuthClient('outlook').clientId, microsoftId)
+    await assert.rejects(h.service.configureOAuthClient('gmail', null))
+  } finally {
+    await h.close()
+  }
+})
+
+test('managed Gmail requires sign-in and renews via the original broker after switching registrations', async (t) => {
+  const id = 'official.apps.googleusercontent.com'
+  const h = await harness({ packaged: true, clients: { gmail: id } })
+  t.after(() => h.close())
+  await assert.rejects(h.service.authorizeEmail('gmail'), /Sign in to OutreachMaxx/)
+  assert.equal(h.state.url, null)
+  await writeFile(
+    join(h.dir, 'credentials.v2.enc'),
+    'protected:' +
+      JSON.stringify({
+        version: 1,
+        active: null,
+        apiKeys: {},
+        account: {
+          token: 'fixture',
+          origin: 'https://outreachmaxx.org',
+          expires: Date.now() / 1000 + 600
+        }
+      })
+  )
+  const localFetch = globalThis.fetch
+  const grants = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (String(url) === 'https://openidconnect.googleapis.com/v1/userinfo')
+      return Response.json({ email: 'fixture@example.test', email_verified: true })
+    assert.equal(url, 'https://outreachmaxx.org/api/auth/desktop/gmail')
+    assert.equal(init.headers.Authorization, 'Bearer fixture')
+    assert.equal(init.redirect, 'error')
+    const body = JSON.parse(init.body)
+    assert.equal(body.client_secret, undefined)
+    assert.equal(body.client_id, id)
+    grants.push(body.grant_type)
+    return Response.json({
+      access_token: 'synthetic',
+      refresh_token: 'synthetic',
+      expires_in: 3600
+    })
+  })
+  const result = h.service.authorizeEmail('gmail')
+  for (let n = 0; n < 100 && !h.state.url; n++) await new Promise((r) => setTimeout(r, 5))
+  const auth = new URL(new URLSearchParams(new URL(h.state.url).hash.slice(1)).get('authorization'))
+  const cb = new URL(auth.searchParams.get('redirect_uri'))
+  cb.searchParams.set('state', auth.searchParams.get('state'))
+  cb.searchParams.set('code', 'fixture')
+  await localFetch(cb)
+  const saved = await result
+  assert.equal(saved.managedGmail, true)
+  await h.service.configureOAuthClient('gmail', {
+    clientId: 'direct.apps.googleusercontent.com',
+    clientSecret: 'custom'
+  })
+  await h.service.refreshSession({ ...saved, expiresAt: 0 })
+  assert.deepEqual(grants, ['authorization_code', 'refresh_token'])
+  await h.service.configureOAuthClient('gmail', null)
+  assert.equal(h.service.readOAuthClient('gmail').managedGmail, true)
+})

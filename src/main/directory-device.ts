@@ -1,11 +1,11 @@
-import { app } from 'electron'
+import { resourcesPath, app } from './platform'
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 function helperPath(): string {
   return app.isPackaged
-    ? join(process.resourcesPath, 'vault', 'OutreachDirectoryKey')
+    ? join(resourcesPath(), 'vault', 'OutreachDirectoryKey')
     : join(app.getAppPath(), '.runtime', 'vault', 'OutreachDirectoryKey')
 }
 

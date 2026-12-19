@@ -1,16 +1,17 @@
+import { ContactRows } from './ContactRows'
 import { AIConnection } from './LiveConnections'
 import { Openings, VerifyContact } from './Sources'
 import { ResearchReferences } from '../components/ResearchReferences'
 import { Choice } from './Controls'
 import { TokenField } from './TokenField'
 import { keyOf, tagSuggestions, uniqueTerms } from './tokens'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Action, Badge, ContactName, Empty, Modal, Popup, SearchInput, StageBadge } from './UI'
 import { Glyph } from './Glyph'
 import { ContactDetails } from './ContactDetails'
 import {
   canApproveContact,
-  contactMatches,
+  contactFilter,
   count,
   decisionList,
   filterLabels,
@@ -132,16 +133,23 @@ function BatchTags({ selected }: { selected: Contact[] }): React.JSX.Element {
   )
 }
 
+function useBatchContacts(people: Contact[], batchId: string | undefined): Contact[] {
+  return useMemo(
+    () => (batchId === undefined ? people : people.filter((p) => p.batchId === batchId)),
+    [people, batchId]
+  )
+}
+
 export function Contacts(): React.JSX.Element {
   const { live, space, route, go, change, data, notify, stop, running, search } = useWorkspace()
   const batch = space.batches.find((b) => b.id === route.batch)
   const status = batch?.progress
   const isRunning = !!running && batch?.id === running.batchId
-  const people = batch ? space.people.filter((p) => p.batchId === batch.id) : space.people
+  const people = useBatchContacts(space.people, batch?.id)
   const [tab, setTab] = useState<Group>(route.decision || 'All')
   const [q, setQ] = useState('')
   const [tag, setTag] = useState('')
-  const tags = [...new Set(people.flatMap((p) => p.tags))].sort()
+  const tags = useMemo(() => [...new Set(people.flatMap((p) => p.tags))].sort(), [people])
   const [sort, setSort] = useState(batch ? 'Order found' : 'Highest match')
   const [picked, setPicked] = useState<string[]>(route.selection ?? [])
   const openingsOnly = !!live && !people.length && !!status?.openings?.length
@@ -155,16 +163,20 @@ export function Contacts(): React.JSX.Element {
     setTab('All')
     setPicked([])
   }
-  const filtered = people.filter((p) => (!tag || p.tags.includes(tag)) && contactMatches(p, q))
-  const visible = filtered
-    .filter((p) => tab === 'All' || groupOf(p) === tab)
-    .sort((a, b) => {
-      if (sort === 'Order found') return 0
+  const filter = useMemo(() => contactFilter(people), [people])
+  const filtered = useMemo(() => filter(q, tag), [filter, q, tag])
+  const visible = useMemo(() => {
+    const rows = tab === 'All' ? filtered : filtered.filter((p) => groupOf(p) === tab)
+    if (sort === 'Order found') return rows
+    // A cleared filter may return the workspace's own list. Sort a copy.
+    return [...rows].sort((a, b) => {
       if (sort === 'Name') return a.name.localeCompare(b.name)
       if (sort === 'Organization') return a.org.localeCompare(b.org)
       return b.score - a.score
     })
-  const selected = visible.filter((p) => picked.includes(p.id))
+  }, [filtered, tab, sort])
+  const pickedIds = new Set(picked)
+  const selected = picked.length ? visible.filter((p) => pickedIds.has(p.id)) : []
   const eligible = selected.filter((p) => !p.messages.length && !p.draft)
   const confirmed = eligible.filter(canApproveContact)
   const ready = confirmed.filter((p) => p.decision === 'Ready')
@@ -177,10 +189,11 @@ export function Contacts(): React.JSX.Element {
   function decide(next: Decision): void {
     const subset = next === 'Ready' ? review : skippable
     const ids = subset.map((p) => p.id)
+    const selectedSet = new Set(ids)
     const previous = new Map(subset.map((p) => [p.id, p.decision]))
     change((s) => ({
       ...s,
-      people: s.people.map((p) => (ids.includes(p.id) ? { ...p, decision: next } : p))
+      people: s.people.map((p) => (selectedSet.has(p.id) ? { ...p, decision: next } : p))
     }))
     setPicked([])
     if (next === 'Ready') setTab('Ready')
@@ -205,10 +218,11 @@ export function Contacts(): React.JSX.Element {
       return
     }
     const ids = ready.map((p) => p.id)
+    const selectedSet = new Set(ids)
     change((s) => ({
       ...s,
       people: s.people.map((p) =>
-        ids.includes(p.id) && !p.draft && !p.stage
+        selectedSet.has(p.id) && !p.draft && !p.stage
           ? { ...p, draft: newDraft(p, s, data.profile, data.prefs.sender, data.prefs.chatgpt) }
           : p
       )
@@ -544,51 +558,53 @@ export function Contacts(): React.JSX.Element {
             <span>Status</span>
             <span />
           </div>
-          {visible.map((p) => (
-            <div className="ox-contact-row" data-picked={picked.includes(p.id)} key={p.id}>
-              <input
-                type="checkbox"
-                aria-label={'Select ' + p.name}
-                checked={picked.includes(p.id)}
-                onChange={() =>
-                  setPicked((xs) =>
-                    xs.includes(p.id) ? xs.filter((id) => id !== p.id) : [...xs, p.id]
-                  )
-                }
-              />
-              <button onClick={() => setDetail(p.id)}>
-                <span className="ox-sr">View </span>
-                <ContactName person={p} />
-                <span className="ox-contact-area">
-                  {p.area}
-                  {p.previous ? (
-                    <small>Contacted in {p.previous}</small>
-                  ) : (
-                    p.decision === 'Needs review' && (
-                      <small>
-                        {p.evidence && !p.evidence.emailConfirmed
-                          ? 'Check email'
-                          : p.evidence && !p.evidence.roleConfirmed
-                            ? 'Check role'
-                            : !canApproveContact(p)
-                              ? 'Recheck after edit'
-                              : 'Check availability'}
-                      </small>
+          <ContactRows items={visible} compact={!!data.prefs.compact}>
+            {(p) => (
+              <div className="ox-contact-row" data-picked={pickedIds.has(p.id)} key={p.id}>
+                <input
+                  type="checkbox"
+                  aria-label={'Select ' + p.name}
+                  checked={pickedIds.has(p.id)}
+                  onChange={() =>
+                    setPicked((xs) =>
+                      xs.includes(p.id) ? xs.filter((id) => id !== p.id) : [...xs, p.id]
                     )
-                  )}
-                </span>
-                <span className="ox-contact-region">{p.region}</span>
-                <span className="ox-score">
-                  {p.score}
-                  <span>
-                    <i style={{ transform: 'scaleX(' + p.score / 100 + ')' }} />
+                  }
+                />
+                <button onClick={() => setDetail(p.id)}>
+                  <span className="ox-sr">View </span>
+                  <ContactName person={p} />
+                  <span className="ox-contact-area">
+                    {p.area}
+                    {p.previous ? (
+                      <small>Contacted in {p.previous}</small>
+                    ) : (
+                      p.decision === 'Needs review' && (
+                        <small>
+                          {p.evidence && !p.evidence.emailConfirmed
+                            ? 'Check email'
+                            : p.evidence && !p.evidence.roleConfirmed
+                              ? 'Check role'
+                              : !canApproveContact(p)
+                                ? 'Recheck after edit'
+                                : 'Check availability'}
+                        </small>
+                      )
+                    )}
                   </span>
-                </span>
-                <State p={p} />
-                <Glyph name="panel" size={16} />
-              </button>
-            </div>
-          ))}
+                  <span className="ox-contact-region">{p.region}</span>
+                  <span className="ox-score">
+                    {p.score}
+                    <span>
+                      <i style={{ transform: 'scaleX(' + p.score / 100 + ')' }} />
+                    </span>
+                  </span>
+                  <State p={p} />
+                  <Glyph name="panel" size={16} />
+                </button>
+              </div>
+            )}
+          </ContactRows>
           {!visible.length && !isRunning && (
             <Empty title={q ? 'No matching contacts' : 'No contacts in this group'}>
               {hasActiveFilters && (

@@ -22,7 +22,7 @@ export interface Review {
   update: (fn: (data: Workspace) => Workspace) => void
   change: (fn: (space: Space) => Space) => void
   patch: (id: string, patch: Partial<Contact>) => void
-  notify: (note: Feedback) => void
+  notify: (note?: Feedback) => void
   search: (
     filters: Filters,
     size: number,

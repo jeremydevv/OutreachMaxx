@@ -1,7 +1,8 @@
 // Installed only in the isolated desktop test process. No provider is contacted.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { publishState } from './publish-state.mjs'
 const read = () => JSON.parse(readFileSync(process.env.OUTREACH_TEST_STATE, 'utf8'))
-const write = (state) => writeFileSync(process.env.OUTREACH_TEST_STATE, JSON.stringify(state))
+const write = (state) => publishState(process.env.OUTREACH_TEST_STATE, state)
 const names = ['Ari Widget', 'Bea Test']
 const drafts = [
   {

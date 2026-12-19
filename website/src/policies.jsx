@@ -30,8 +30,11 @@ export const policies = (operator = "OutreachMaxx") => ({
         </p>
         <p>
           OAuth authorization takes place with Google or Microsoft. Access and refresh tokens allow
-          the app to perform the permitted actions and renew access. The public website does not
-          receive your mailbox contents or your mailbox access and refresh tokens.
+          the app to perform the permitted actions and renew access. With the built-in Gmail connection, our account service briefly processes the authorization code,
+          verification value and mailbox tokens over HTTPS to exchange and refresh them with Google.
+          We do not log or store these values on our servers. The desktop app keeps tokens encrypted
+          on your device. Outlook and custom Gmail registrations exchange tokens directly with the
+          provider. Our account service does not receive mailbox contents.
         </p>
         <h2>3. How information is used</h2>
         <p>
@@ -115,7 +118,7 @@ export const policies = (operator = "OutreachMaxx") => ({
           pairing after Google sign-in, the browser temporarily keeps the request identifier in this
           tab’s session storage. It expires with the request. Sign out to revoke the current
           session. Contact support@outreachmaxx.org to request deletion of your account record.
-          Mailbox and AI provider tokens remain on your device. Research records stay local unless
+          Mailbox tokens are stored on your device. AI provider tokens remain on your device. Research records stay local unless
           you choose to share them or use an external service.
         </p>
         <p>

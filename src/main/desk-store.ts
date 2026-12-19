@@ -1,6 +1,6 @@
 import { safeStorage } from './secure-storage'
 import { DatabaseSync } from 'node:sqlite'
-import { app } from 'electron'
+import { app } from './platform'
 import { mkdirSync, chmodSync, existsSync, readFileSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DeskState, MailDraft } from '../preload/desk'

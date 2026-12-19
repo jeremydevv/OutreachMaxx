@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>OutreachMaxx · Visual comparison</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: light-dark(#f4f5f7, #11151b);
+        --fg: light-dark(#162032, #edf1fb);
+        --muted: light-dark(#515e72, #b6c0cf);
+        --line: light-dark(#d2d7df, #424c60);
+        --card: light-dark(white, #1e2532);
+        --accent: light-dark(#235fd2, #a2beff);
+        --ink: light-dark(white, #14203f);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        color: var(--fg);
+        background: var(--page);
+        font:
+          14px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        margin: 0 auto;
+        max-width: 2200px;
+        padding: 22px clamp(12px, 3vw, 50px);
+      }
+      header,
+      .controls,
+      footer,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 20px;
+        letter-spacing: -0.6px;
+        font-weight: 620;
+        margin: 0;
+      }
+      h1 span {
+        color: var(--muted);
+        font-weight: 450;
+        margin-left: 8px;
+      }
+      button,
+      select {
+        font: inherit;
+        font-weight: 500;
+        color: var(--fg);
+        background: var(--card);
+        border: 1px solid var(--line);
+        padding: 7px 12px;
+        border-radius: 9px;
+        min-height: 36px;
+        cursor: pointer;
+      }
+      select {
+        padding-right: 26px;
+        max-width: 100%;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--accent);
+      }
+      button[aria-pressed='true'] {
+        background: var(--accent);
+        color: var(--ink);
+        border-color: transparent;
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .switch {
+        display: flex;
+      }
+      .switch button {
+        border-radius: 0;
+        margin-right: -1px;
+      }
+      .switch button:first-child {
+        border-radius: 9px 0 0 9px;
+      }
+      .switch button:last-child {
+        border-radius: 0 9px 9px 0;
+      }
+      .controls {
+        margin: 18px 0 14px;
+      }
+      .controls .switch {
+        margin-left: auto;
+      }
+      .count,
+      footer,
+      .note {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .count,
+      footer {
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        width: 100%;
+        overflow: auto;
+        display: grid;
+        justify-items: center;
+        border-radius: 10px;
+        max-height: calc(100dvh - 210px);
+      }
+      #stage {
+        width: min(100%, calc((100dvh - 214px) * var(--ratio, 1.78)));
+        position: relative;
+        aspect-ratio: var(--ratio, 1.78);
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px var(--line);
+        background: var(--card);
+        border-radius: 8px;
+        user-select: none;
+        isolation: isolate;
+      }
+      #stage.actual {
+        width: var(--width);
+        justify-self: start;
+        margin-inline: auto;
+      }
+      #stage img {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        display: block;
+        pointer-events: none;
+      }
+      #stage #before {
+        clip-path: inset(0 calc(100% - var(--position, 50%)) 0 0);
+      }
+      #marker {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #fff;
+        box-shadow: 0 0 4px #121b3580;
+        left: var(--position, 50%);
+        transform: translateX(-1px);
+        pointer-events: none;
+      }
+      #marker::before {
+        content: '‹  ›';
+        display: grid;
+        place-content: center;
+        font-size: 17px;
+        font-weight: 650;
+        white-space: pre;
+        position: absolute;
+        background: white;
+        color: #14223a;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        top: 50%;
+        transform: translate(-16px, -50%);
+        box-shadow: 0 1px 7px #09102d44;
+      }
+      #drag {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        margin: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      #stage:has(#drag:focus-visible) {
+        outline: 3px solid var(--accent);
+        outline-offset: -3px;
+      }
+      footer {
+        margin-top: 12px;
+        gap: 6px;
+      }
+      .note {
+        margin: 7px 0 0;
+      }
+      @media (max-width: 840px) {
+        main {
+          max-height: none;
+        }
+        #stage {
+          width: 100%;
+        }
+        .controls .switch {
+          margin-left: 0;
+        }
+        h1 {
+          font-size: 18px;
+        }
+        .controls {
+          margin: 12px 0;
+        }
+        button,
+        select {
+          font-size: 13px;
+        }
+      }
+      @media (max-height: 600px) {
+        main {
+          max-height: none;
+        }
+        #stage {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>OutreachMaxx <span>Visual comparison</span></h1>
+      <div class="row">
+        <select id="system" aria-label="System appearance">
+          <option value="light">Light system</option>
+          <option value="dark">Dark system</option>
+        </select>
+        <button id="zoom" aria-pressed="false">Actual size</button>
+      </div>
+    </header>
+    <div class="controls">
+      <div class="row">
+        <button id="previous" aria-label="Previous screen">←</button>
+        <select id="screen" aria-label="Workflow screen"></select>
+        <button id="next" aria-label="Next screen">→</button>
+        <span class="count" id="counter"></span>
+      </div>
+      <div class="switch" role="group" aria-label="Compare desktop windows">
+        <button id="electron" title="Press E">Before · Electron</button>
+        <button id="split" title="Press S">Compare</button>
+        <button id="tauri" title="Press N">After · Native</button>
+      </div>
+    </div>
+    <main>
+      <div id="stage">
+        <img id="after" alt="Native Tauri window" draggable="false" />
+        <img id="before" alt="Electron reference window" draggable="false" />
+        <div id="marker"></div>
+        <input
+          id="drag"
+          aria-label="Show the original window on the left and native on the right"
+          type="range"
+          min="0"
+          max="100"
+          value="50"
+        />
+      </div>
+    </main>
+    <footer><span id="caption" aria-live="polite"></span><span id="stats"></span></footer>
+    <p class="note">
+      Drag to compare, or press E for Electron, N for native and S to split. Use the arrow keys to
+      change screens.
+    </p>
+    <p class="note">
+      Both windows use the same interface and test accounts. Pixel differences exclude antialiasing
+      at a 0.1 threshold. Some screens set their own theme.
+    </p>
+    <script>
+      const captures = /* CAPTURES */ null
+      const item = (id) => document.getElementById(id)
+      const screenList = item('screen')
+      const appearance = item('system')
+      const stage = item('stage')
+      const drag = item('drag')
+      const names = {
+        '00-signin': 'Welcome',
+        '01-drafting': 'Drafting setup',
+        '01a-credential': 'Connect a provider',
+        '01b-gmail': 'Gmail registration',
+        '01b-outlook': 'Outlook registration',
+        '02-accounts': 'Sending accounts',
+        '02a-entry': 'Profile setup',
+        '02a-experience': 'Skills and experience',
+        '02a-import': 'Import a résumé',
+        '02a-profile': 'Your profile',
+        '02b-space': 'Create a Space',
+        '03-reach': 'Reach',
+        '03a-topics': 'Research topics',
+        '03b-catalog-login': 'Catalog access',
+        '04-results': 'Contact results',
+        '04a-empty': 'No results',
+        '05-personal': 'Drafts',
+        '05a-sources': 'Contact sources',
+        '06-reopened-resume': 'Attach a résumé',
+        '06a-draft-selection': 'Draft selection after filtering',
+        '07a-change': 'Checking a new selection',
+        '11a-new-reply': 'Reply arrived during review',
+        '07-review': 'Review a batch',
+        '08-sent': 'Sent',
+        '09-inbox': 'Inbox',
+        '09a-profile': 'Profile',
+        '09b-edit': 'Edit profile',
+        '09c-paid': 'Provider options',
+        '10-settings': 'Settings',
+        '11-compact': 'Compact settings',
+        '11a-catalog': 'Shared catalog',
+        '11b-verified': 'Verified profile',
+        '12-share': 'Share profile',
+        '12a-consent': 'Directory consent',
+        '12b-directory': 'Shared directory',
+        '12b-undo-ready': 'Single email with attachment',
+        '12b-undo-pending': 'Checking email after Undo',
+        '12c-recovery': 'Delivery recovery',
+        '13-internships': 'Internships',
+        '14-listings': 'Openings',
+        '15-add': 'Add a contact',
+        '16-saved-resume': 'Saved résumé',
+        '16a-editor': 'Résumé editor',
+        '16b-school': 'School suggestions',
+        '16c-academics': 'Academics',
+        '17-home': 'Home'
+      }
+      const list = captures.light.results
+      for (const [index, row] of list.entries())
+        screenList.add(
+          new Option(
+            names[row.name] ||
+              (row.name.endsWith('-fullscreen')
+                ? names[row.name.replace('-fullscreen', '')] + ' · Full screen'
+                : row.name.endsWith('-minimum')
+                  ? 'Minimum window'
+                  : row.name.endsWith('-laptop')
+                    ? 'Laptop settings'
+                    : row.name),
+            index
+          )
+        )
+      screenList.value = String(
+        Math.max(
+          0,
+          list.findIndex((row) => row.name === '04-results')
+        )
+      )
+      let token = 0
+      async function change() {
+        const id = ++token
+        const index = Number(screenList.value),
+          mode = appearance.value
+        const row = captures[mode].results[index]
+        const paths = ['electron', 'tauri'].map(
+          (engine) => 'Captures/' + mode + '/' + engine + '/' + row.name + '.png'
+        )
+        item('caption').textContent = 'Loading…'
+        try {
+          await Promise.all(
+            paths.map(async (src) => {
+              const img = new Image()
+              img.src = src
+              await img.decode()
+            })
+          )
+        } catch {
+          if (id === token)
+            item('caption').textContent = 'Keep the Captures folder next to this file.'
+          return
+        }
+        if (token !== id) return
+        stage.style.setProperty('--ratio', row.width / row.height)
+        stage.style.setProperty('--width', row.width + 'px')
+        item('before').src = paths[0]
+        item('after').src = paths[1]
+        item('counter').textContent = index + 1 + ' of ' + list.length
+        item('caption').textContent =
+          row.width +
+          ' × ' +
+          row.height +
+          (row.theme ? ' · ' + row.theme + ' interface' : '') +
+          ' · ' +
+          row.count +
+          ' measured elements'
+        item('stats').textContent =
+          row.displacement + ' px maximum shift · ' + row.percent.toFixed(2) + '% pixel difference'
+      }
+      function slide(position) {
+        drag.value = position
+        stage.style.setProperty('--position', position + '%')
+        item('marker').hidden = position === 0 || position === 100
+        for (const name of ['electron', 'tauri', 'split'])
+          item(name).setAttribute(
+            'aria-pressed',
+            String(name === (position === 0 ? 'tauri' : position === 100 ? 'electron' : 'split'))
+          )
+      }
+      function step(delta) {
+        screenList.selectedIndex = (screenList.selectedIndex + delta + list.length) % list.length
+        change()
+      }
+      drag.oninput = () => slide(Number(drag.value))
+      item('electron').onclick = () => slide(100)
+      item('tauri').onclick = () => slide(0)
+      item('split').onclick = () => slide(50)
+      item('previous').onclick = () => step(-1)
+      item('next').onclick = () => step(1)
+      item('zoom').onclick = () =>
+        item('zoom').setAttribute('aria-pressed', String(stage.classList.toggle('actual')))
+      screenList.onchange = appearance.onchange = change
+      document.addEventListener('keydown', (event) => {
+        if (event.metaKey || event.altKey || event.ctrlKey || event.target.tagName === 'SELECT')
+          return
+        const key = event.key.toLowerCase()
+        if (event.target !== drag && ['arrowleft', 'arrowright'].includes(key)) {
+          event.preventDefault()
+          step(key === 'arrowleft' ? -1 : 1)
+        }
+        if (['e', 'n', 's'].includes(key)) slide({ e: 100, n: 0, s: 50 }[key])
+      })
+      slide(50)
+      change()
+    </script>
+  </body>
+</html>

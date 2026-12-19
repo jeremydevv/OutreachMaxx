@@ -25,25 +25,49 @@ export function interview(m: Message): boolean {
     m.subject + ' ' + body
   )
 }
+// Look for the role being offered, rather than a mention of the application
+// somewhere after "offer you". Scheduling, advice and administrative help
+// often mention the position without deciding anything about it.
+const placement =
+  /^(?:(?:an?|the|our|this|any) )?(?:(?!(?:advice|guidance|feedback|help|tips|information|support|interview|funding|reimbursement|time|slot|call|meeting|for|with|about|on|to|in|at|regarding|another)\b)[\w-]+ ){0,5}(?:internship|position|role|job|fellowship|placement)\b(?! (?:interview|meeting|call|application|description|advice|fair|information|orientation|training|process|posting|search|workshop|update|details)\b)/i
+const explicitNo =
+  /\b(?:not (?:currently )?(?:accepting|taking on|hiring) (?:any |new )*(?:students|interns|applicants|researchers)|(?:not|unable to|cannot|can't|won't|will not) (?:be )?(?:able to )?(?:moving|move|proceed) (?:forward )?with (?:your (?:application|candidacy|proposal)|you(?=$| for (?:the|this) (?:position|role)))|(?:unable to|cannot|can't|will not|won't) accept your application|no (?:current )?(?:openings|positions|vacancies) (?:in|at|for)|(?:position|role) has been filled|(?:application was|you were|you have) not (?:been )?selected|decided to (?:move forward|proceed) with (?:another|other) candidates?)\b/i
+const directAcceptance =
+  /\b(?:(?:you have been|you've been|we have) accepted (?:you )?(?:into|for|to) (?:the |our |my |a )?(?:[\w-]+ ){0,5}(?:lab|internship|role|program|group|team)|(?:we|i)(?:'d| would) (?:love|like) (?:for )?you to join (?:our|my|the) (?:lab|team|research group))(?=$|[,;]| as | starting | (?:this|next) (?:spring|summer|fall|winter|semester|year)\b)/i
+
 export function outcome(m: Message): 'Accepted' | 'Declined' | undefined {
   const body = content(m)
-  if (!body || /\b(?:out of (?:the )?office|automatic reply|auto-reply|on vacation)\b/i.test(body))
-    return
-  const no =
-    /\b(?:not (?:currently )?(?:accepting|taking on|hiring) (?:any |new )*(?:students|interns|applicants|researchers)|(?:not|unable to|cannot|can't|won't|will not) (?:be )?(?:able to )?(?:moving|move|proceed) (?:forward )?with (?:your|you)\b|(?:unable to|cannot|can't|will not|won't) (?:offer you|accept your application)|no (?:current )?(?:openings|positions|vacancies) (?:in|at|for)|(?:position|role) has been filled|(?:application was|you were|you have) not (?:been )?selected|decided to (?:move forward|proceed) with (?:another|other) candidates?)\b/i.test(
-      body
+  if (
+    !body ||
+    /\b(?:out of (?:the )?office|automatic reply|auto-reply|on vacation)\b/i.test(
+      m.subject + ' ' + body
     )
-  const yes = body.split(/[.!?](?:\s|$)/).some((part) => {
+  )
+    return
+  let yes = false
+  let no = false
+  for (const part of body.split(/[.!?](?:\s|$)|[,;]\s+(?:but|however)\s+/i)) {
     if (
-      /\b(?:if|would you|interview|invite you to apply|not|unable|can't|cannot|regret|consider|may be|might|could)\b/i.test(
+      /\b(?:if|unless|would you|whether|might|could|pending approval|subject to|contingent on)\b/i.test(
         part
       )
     )
-      return false
-    return /\b(?:(?:we|i) (?:are |am |would be |would like to |want to )?(?:pleased to |happy to |delighted to |excited to )?offer(?:ing)? you (?:an? |the |our )?(?:[\w-]+ ){0,5}(?:internship|position|role|job|fellowship|placement)|(?:you have been|you've been|we have) accepted (?:you )?(?:into|for|to) (?:the |our |my |a )?(?:[\w-]+ ){0,5}(?:lab|internship|role|program|group|team)|(?:we|i)(?:'d| would) (?:love|like) (?:for )?you to join (?:our|my|the) (?:lab|team|research group))\b/i.test(
-      part
+      continue
+    const refuse = part.match(
+      /\b(?:unable to|cannot|can't|will not|won't|not able to) offer you (.+)/i
     )
-  })
+    if (explicitNo.test(part) || (refuse && placement.test(refuse[1]))) no = true
+    if (
+      /\b(?:interview|invite you to apply|not|unable|can't|cannot|regret|consider|may be|meeting|call|orientation|webinar|seminar)\b/i.test(
+        part
+      )
+    )
+      continue
+    const offer = part.match(
+      /\b(?:we|i) (?:are |am |can |would be |would like to |want to )?(?:pleased to |happy to |delighted to |excited to )?offer(?:ing)? you (.+)/i
+    )
+    if ((offer && placement.test(offer[1])) || directAcceptance.test(part)) yes = true
+  }
   if (no === yes) return
   return no ? 'Declined' : 'Accepted'
 }

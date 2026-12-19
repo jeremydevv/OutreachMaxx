@@ -323,35 +323,59 @@ export function needsReply(p: Contact): boolean {
     !['Archived', 'Declined'].includes(p.stage || '')
   )
 }
-export function matchText(values: string[], query: string): boolean {
-  const haystack = values.join(' ').toLowerCase()
+function searchTerms(query: string): string[] {
   return query
     .trim()
     .toLowerCase()
     .split(/[\s,]+/)
-    .every((term) => haystack.includes(term))
+    .filter(Boolean)
 }
+
+export function matchText(values: string[], query: string): boolean {
+  const terms = searchTerms(query)
+  if (!terms.length) return true
+  const haystack = values.join(' ').toLowerCase()
+  return terms.every((term) => haystack.includes(term))
+}
+
+function contactFields(p: Contact): string[] {
+  return [
+    p.name,
+    p.email,
+    p.org,
+    p.area,
+    p.region,
+    p.role,
+    p.source,
+    p.phone || '',
+    p.department || '',
+    p.otherEmail || '',
+    p.website || '',
+    p.linkedIn || '',
+    p.history || '',
+    ...p.tags
+  ]
+}
+
 export function contactMatches(p: Contact, q: string): boolean {
-  return matchText(
-    [
-      p.name,
-      p.email,
-      p.org,
-      p.area,
-      p.region,
-      p.role,
-      p.source,
-      p.phone || '',
-      p.department || '',
-      p.otherEmail || '',
-      p.website || '',
-      p.linkedIn || '',
-      p.history || '',
-      ...p.tags
-    ],
-    q
-  )
+  return !q || matchText(contactFields(p), q)
 }
+
+// An index belongs to one immutable list in one mounted Contacts view.
+// Allocate the text only on the first real query. Replacing a contact,
+// refreshing the batch or switching Spaces creates a fresh list and index.
+export function contactFilter(people: Contact[]): (query: string, tag: string) => Contact[] {
+  let text: string[] | undefined
+  return (query, tag) => {
+    const terms = searchTerms(query)
+    if (!terms.length) return tag ? people.filter((p) => p.tags.includes(tag)) : people
+    const fields = (text ??= people.map((p) => contactFields(p).join(' ').toLowerCase()))
+    return people.filter(
+      (p, i) => (!tag || p.tags.includes(tag)) && terms.every((term) => fields[i].includes(term))
+    )
+  }
+}
+
 export function stageChange(p: Contact, stage: Stage): Contact {
   if (stage === p.stage) return p
   return {

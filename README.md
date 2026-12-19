@@ -61,17 +61,23 @@ Searches contact public sources. Connecting mail lets the app read messages and 
 
 See [Connections](https://outreachmaxx.org/connections) and the [privacy policy](https://outreachmaxx.org/privacy) for details.
 
+## Updates
+
+In the native app choose **Settings → Check for Updates…** or use the application menu on Mac. Stable versions skip beta releases. Confirm to download, verify and restart. Older Electron installations need a one-time [profile import](DESKTOP.md#opening-an-existing-workspace) and manual replacement before they can use this updater.
+
 ## Connect a mailbox
 
-The desktop app uses your own OAuth registration. Open **Settings → Sending accounts → Add email account**. Complete the provider's sign-in in your browser. Use the same registration to add another address with that provider.
+In official Tauri builds, open **Settings → Sending accounts → Add email account**. Choose **Connect Outlook** to authorize Microsoft directly. For **Connect Gmail**, sign in to OutreachMaxx and review the notice first. Our account service briefly processes Google authorization codes and tokens over HTTPS for exchange and renewal. It does not log or store them. Mail goes directly between the provider and the desktop app.
 
-### Gmail
+Choose **Use your own Gmail app** or **Use your own Outlook app** for a direct connection. Builds without an official registration show the setup form. Changing registration affects future connections. Existing accounts retain their original settings until reconnected.
+
+### Optional custom Gmail registration
 
 1. In [Google Cloud](https://console.cloud.google.com/), enable the Gmail API and configure the OAuth consent screen. If the project is in testing, add the Google accounts that will use it as test users.
 2. Create an [OAuth client for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app). Use the desktop client type so the provider accepts the app's loopback redirect.
 3. Choose **Set up Gmail** and enter the desktop client ID and client secret. The app requests your email address, read access for replies and permission to send mail.
 
-### Outlook
+### Optional custom Outlook registration
 
 1. Register an application in [Microsoft Entra](https://entra.microsoft.com/). Choose the account types you need, including personal Microsoft accounts if you use Outlook.com.
 2. Under **Authentication**, add the **Mobile and desktop applications** platform with the [loopback redirect](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url#localhost-exceptions) `http://localhost`.
@@ -82,7 +88,7 @@ You can also provide `OUTREACH_GMAIL_CLIENT_ID`, `OUTREACH_GMAIL_CLIENT_SECRET` 
 
 ## Run from source
 
-Install [Node.js 24](https://nodejs.org/), [Go 1.26](https://go.dev/dl/) and a current stable [Rust toolchain](https://rustup.rs/). Native builds use the compiler for your platform. Apple helpers use the macOS SDK. Windows builds use the MSVC toolchain.
+Install [Node.js 24](https://nodejs.org/), [Go 1.26](https://go.dev/dl/) and a current stable [Rust toolchain](https://rustup.rs/). Follow the [native desktop setup](DESKTOP.md) for the Tauri system dependencies. Native builds use the compiler for your platform. Apple helpers use the macOS SDK. Windows builds use the MSVC toolchain.
 
 ```sh
 git clone https://github.com/jeremydevv/OutreachMaxx.git
@@ -91,7 +97,9 @@ npm ci
 npm run dev
 ```
 
-To use downloadable local models in a source build on Apple silicon or Linux x64, run `npm run build:inference` first. This stages the checksum-verified engine. You choose model weights in the app.
+`npm run dev` and `npm start` run the Tauri development client. For an existing encrypted Electron workspace, quit the previous client and follow the [one-time import instructions](DESKTOP.md#opening-an-existing-workspace) for its release channel. For local packages and verification, see [Build and check](DESKTOP.md#build-and-check).
+
+On supported devices, the native build stages the checksum-verified local inference engine. You choose model weights in the app. For the Electron reference, use `npm run build:inference` before `npm run dev:electron` to enable this option.
 
 ### Website
 
@@ -108,7 +116,8 @@ Open the local URL printed by Wrangler. The preview uses local bindings. Account
 | Directory | Contents |
 | --- | --- |
 | [src/renderer](src/renderer) | Desktop interface, written in React and TypeScript |
-| [src/main](src/main) and [src/preload](src/preload) | Electron services, storage, account connections and the desktop bridge |
+| [src-tauri](src-tauri) and [src/desktop](src/desktop) | Rust application host, worker processes and desktop integrations |
+| [src/main](src/main) and [src/preload](src/preload) | Shared services, storage, account connections and the desktop bridge |
 | [native/reach](native/reach) | Go search service and Rust parser for contact evidence |
 | [website](website) | Website, account pages and Cloudflare Worker |
 

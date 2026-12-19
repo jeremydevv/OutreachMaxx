@@ -1,4 +1,5 @@
-import { BrowserWindow, shell } from 'electron'
+import type { View } from './session'
+import { shell } from './platform'
 import { createHash, randomBytes } from 'node:crypto'
 import { readCredentials, updateCredentials } from './credentials'
 import { accountOrigin } from './browser-handoff'
@@ -15,7 +16,7 @@ function accountMessage(error: unknown): string {
 export class AccountAuth {
   private pending: AbortController | null = null
   private generation = 0
-  constructor(private readonly window: BrowserWindow) {}
+  constructor(private readonly window: View) {}
   cancel(): void {
     this.generation++
     this.pending?.abort()

@@ -1,5 +1,6 @@
 import { browserHandoff, respondToCallback } from './browser-handoff'
-import { BrowserWindow, shell } from 'electron'
+import type { View } from './session'
+import { shell } from './platform'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
@@ -32,7 +33,7 @@ export class ChatGPTAuth {
   private pending: Pending | null = null
   private generation = 0
   constructor(
-    private readonly window: BrowserWindow,
+    private readonly window: View,
     private readonly onEvent?: (event: AuthEvent) => void
   ) {}
 

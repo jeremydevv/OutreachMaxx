@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
-import { app } from 'electron'
+import { systemVersion, resourcesPath, app } from '../platform'
 import { join } from 'node:path'
-import { cpus, totalmem } from 'node:os'
+import { cpus } from 'node:os'
+import { modelMemoryGiB } from './budget'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { recommend } from './recommend'
@@ -13,12 +14,11 @@ import type { DraftInput } from '../draft-contract'
 import { emailSchema } from '../draft-contract'
 
 const exec = promisify(execFile)
-const memory = Math.floor(totalmem() / 1024 ** 3)
 const chip = cpus()[0]?.model || 'This device'
 const root = (): string => join(app.getPath('userData'), 'Models')
 const binary = (): string =>
   app.isPackaged
-    ? join(process.resourcesPath, 'inference', 'llama-server')
+    ? join(resourcesPath(), 'inference', 'llama-server')
     : join(
         app.getAppPath(),
         '.runtime',
@@ -58,11 +58,12 @@ function engine(): LocalEngine {
 function supported(): boolean {
   if (process.platform === 'linux') return process.arch === 'x64' && existsSync(binary())
   if (process.platform !== 'darwin' || process.arch !== 'arm64') return false
-  const [major, minor] = process.getSystemVersion().split('.').map(Number)
+  const [major, minor] = systemVersion().split('.').map(Number)
   return (major > 13 || (major === 13 && minor >= 3)) && existsSync(binary())
 }
 
 export async function deviceModels(): Promise<DeviceModels> {
+  const memory = modelMemoryGiB()
   const base = { chip, ram: memory, supported: supported(), loaded: runtime?.loaded, transfer }
   if (!base.supported) return { ...base, models: [], free: 0 }
   try {
@@ -91,6 +92,7 @@ export async function deviceModels(): Promise<DeviceModels> {
 async function fit(id: string): Promise<void> {
   if (!supported()) throw Error('A local model runtime is unavailable for this device.')
   const model = modelFor(id)
+  const memory = modelMemoryGiB()
   if (memory < model.ram) throw Error('Choose a model for ' + memory + ' GB of memory or less.')
   if (runtime?.loaded === id || process.platform !== 'darwin') return
   // macOS counts reclaimable pages as occupied. Check system memory pressure
@@ -111,7 +113,7 @@ export async function activateModel(
 ): Promise<void> {
   const model = modelFor(id)
   if (runtime?.busy || transfer) throw Error('Finish the current model task first.')
-  if (!supported() || model.ram > memory)
+  if (!supported() || model.ram > modelMemoryGiB())
     throw Error('This model needs ' + model.ram + ' GB of memory.')
   try {
     await install(root(), model, signal, publish, download)

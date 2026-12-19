@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app } from './platform'
 import { randomBytes } from 'node:crypto'
 import type { ServerResponse } from 'node:http'
 

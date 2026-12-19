@@ -1,8 +1,14 @@
 import { DraftModel } from './DraftModel'
 import { Choice, Disclosure } from './Controls'
 import { AttachmentPicker } from './AttachmentPicker'
-import { useEffect, useRef, useState, useEffectEvent } from 'react'
-import { connected as desktopApi, envelope, errorText } from './connected'
+import { useEffect, useMemo, useRef, useState, useEffectEvent } from 'react'
+import {
+  connected as desktopApi,
+  envelope,
+  errorText,
+  prepareReview,
+  reviewContacts
+} from './connected'
 import {
   service,
   suggestedSender,
@@ -10,6 +16,7 @@ import {
   count,
   canApproveContact,
   draftReady,
+  lastMessage,
   type Contact,
   type Draft,
   type AccountId
@@ -245,8 +252,27 @@ export function DraftEditor({
   )
 }
 
+// Avoid flashing a notice for reviews that finish immediately.
+function CheckingReview({ single }: { single: boolean }): React.JSX.Element {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setShow(true), 300)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <span role="status" className="ox-review-check">
+      {show && (
+        <>
+          <Glyph name="clock" size={15} />
+          {single ? 'Checking email…' : 'Checking selection…'}
+        </>
+      )}
+    </span>
+  )
+}
+
 export function DraftReview({
-  items,
+  items: opened,
   onClose,
   onSend,
   single,
@@ -264,9 +290,15 @@ export function DraftReview({
   onEdit: (p: Contact) => void
   onSelection: (ids: string[]) => void
 }): React.JSX.Element {
-  const { data, live, space, notify } = useWorkspace()
-  const [tokens, setTokens] = useState<string[]>([])
-  const [problem, warn] = useState('')
+  const { data, live, space, notify, go } = useWorkspace()
+  const [items, setItems] = useState(opened)
+  const currentItems = useMemo(() => reviewContacts(items, space.people), [items, space.people])
+  if (currentItems && items !== currentItems) setItems(currentItems)
+  const [approval, setApproval] = useState<{
+    selection: Contact[]
+    tokens: string[]
+    error?: string
+  }>()
   const [sending, setSending] = useState(0)
   const busy = useRef(false)
   const [active, setActive] = useState(() =>
@@ -278,49 +310,62 @@ export function DraftReview({
   const [excluded, exclude] = useState<string[]>([])
   function setExcluded(ids: string[]): void {
     if (busy.current) return
-    setTokens([])
     exclude(ids)
     onSelection(items.filter((p) => !ids.includes(p.id)).map((p) => p.id))
   }
-  const selected = items.filter((p) => !excluded.includes(p.id))
+  // A new selection, even of the same size, cannot use the previous approval.
+  const selected = useMemo(() => items.filter((p) => !excluded.includes(p.id)), [items, excluded])
+  const prepared = approval?.selection === selected && currentItems ? approval : undefined
+  const tokens = prepared?.tokens ?? []
+  const problem = prepared?.error
   const p = items[active],
     d = p.draft!
-  const invalid = selected.find((c) => !draftReady(c, data.prefs))
+  // Never retarget a reply to a message that arrived while the user was reviewing.
+  const changedThreads = new Set(
+    items.filter((c, i) => lastMessage(c)?.recordId !== lastMessage(opened[i])?.recordId)
+  )
+  const changedThread = selected.find((c) => changedThreads.has(c))
+  const newReply = changedThread && lastMessage(changedThread)?.incoming ? changedThread : undefined
+  const invalid = changedThread ?? selected.find((c) => !draftReady(c, data.prefs))
+  const checking = !!live && !sending && !!selected.length && !invalid && !prepared
   const accounts = [...new Set(selected.map((c) => c.draft!.sender))]
   const attachments = selected.filter((c) => !!c.draft?.attachment).length
-  const prepare = useEffectEvent(async (): Promise<string[]> => {
+  const prepare = useEffectEvent(async (current: () => boolean): Promise<string[]> => {
     const api = desktopApi()
     if (!live || !api || !selected.length || invalid) return []
     await live.flush()
+    if (!current()) return []
     const entries = await Promise.all(selected.map((c) => envelope(space, c, api)))
-    return api.prepare(entries)
+    return prepareReview(api, entries, current)
   })
   useEffect(() => {
-    if (!desktopApi()) return
+    if (!desktopApi() || !currentItems || !selected.length || invalid || busy.current) return
     let valid = true
-    void prepare()
+    void prepare(() => valid)
       .then((result) => {
-        if (valid) {
-          warn('')
-          setTokens(result)
-        }
+        if (valid) setApproval({ selection: selected, tokens: result })
       })
       .catch((e) => {
-        if (valid) warn(errorText(e))
+        if (valid) setApproval({ selection: selected, tokens: [], error: errorText(e) })
       })
     return () => {
       valid = false
     }
-  }, [items, excluded])
+  }, [currentItems, selected, invalid])
   async function confirm(at: number): Promise<void> {
-    if (busy.current || invalid || !selected.length) return
+    if (busy.current || !currentItems || invalid || !selected.length) return
     const api = desktopApi()
     if (!live || !api) {
-      warn('Reconnect to the desktop app before sending.')
+      setApproval({
+        selection: selected,
+        tokens: [],
+        error: 'Reconnect to the desktop app before sending.'
+      })
       return
     }
     if (tokens.length !== selected.length) return
     busy.current = true
+    notify()
     const done: string[] = []
     let error = ''
     try {
@@ -352,6 +397,17 @@ export function DraftReview({
         .join(' ')
     })
   }
+  if (!currentItems && !sending)
+    return (
+      <Modal title="Review changed" onClose={onClose}>
+        <p role="alert">
+          A draft or recipient has changed. Reopen the latest drafts before sending.
+        </p>
+        <div className="ox-modal-foot">
+          <Cancel>Back to drafts</Cancel>
+        </div>
+      </Modal>
+    )
   const skipped = excluded.includes(p.id)
   return (
     <Modal
@@ -438,7 +494,9 @@ export function DraftReview({
                     </strong>
                     <small>{c.org}</small>
                   </span>
-                  {!draftReady(c, data.prefs) ? (
+                  {changedThreads.has(c) && lastMessage(c)?.incoming ? (
+                    <Badge tone="blue">New reply</Badge>
+                  ) : !draftReady(c, data.prefs) ? (
                     <Badge tone="red">Check</Badge>
                   ) : (
                     c.draft?.attachment && <Glyph name="attachment" size={15} />
@@ -489,7 +547,12 @@ export function DraftReview({
       </div>
       <div className="ox-confirm-footer">
         <div>
-          {problem ? (
+          {newReply ? (
+            <div role="status">
+              <strong>New reply from {newReply.name}</strong>
+              <span>You can reopen this draft from the conversation.</span>
+            </div>
+          ) : problem ? (
             <span role="alert" className="ox-live-error">
               {problem}
             </span>
@@ -515,29 +578,41 @@ export function DraftReview({
               </strong>
             )
           )}
+          {checking && <CheckingReview single={single} />}
         </div>
         {!sending && <Cancel>Back</Cancel>}
-        <Action
-          kind="primary"
-          icon="send"
-          disabled={
-            !selected.length ||
-            !!invalid ||
-            !!sending ||
-            !!problem ||
-            !live ||
-            tokens.length !== selected.length
-          }
-          onClick={(event) => void confirm(Math.round(performance.timeOrigin + event.timeStamp))}
-        >
-          {sending
-            ? 'Sending ' + sending + ' of ' + selected.length + '…'
-            : single
-              ? hasNext
-                ? 'Send and next'
-                : 'Send email'
-              : 'Send ' + count(selected.length, 'email')}
-        </Action>
+        {newReply && !sending ? (
+          <Action
+            kind="primary"
+            icon="inbox"
+            onClick={() => go({ page: 'Inbox', person: newReply.id })}
+          >
+            Read reply
+          </Action>
+        ) : (
+          <Action
+            kind="primary"
+            icon="send"
+            aria-busy={checking}
+            disabled={
+              !selected.length ||
+              !!invalid ||
+              !!sending ||
+              !!problem ||
+              !live ||
+              tokens.length !== selected.length
+            }
+            onClick={(event) => void confirm(Math.round(performance.timeOrigin + event.timeStamp))}
+          >
+            {sending
+              ? 'Sending ' + sending + ' of ' + selected.length + '…'
+              : single
+                ? hasNext
+                  ? 'Send and next'
+                  : 'Send email'
+                : 'Send ' + count(selected.length, 'email')}
+          </Action>
+        )}
       </div>
     </Modal>
   )

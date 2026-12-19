@@ -1,5 +1,5 @@
 import { safeStorage } from './secure-storage'
-import { app } from 'electron'
+import { app } from './platform'
 import { mkdir, readFile, writeFile, rename, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'

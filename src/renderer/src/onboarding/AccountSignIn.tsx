@@ -4,7 +4,7 @@ import lightMark from '../../../../branding/icon-light.png'
 import './account-sign-in.css'
 
 type AccountProps = {
-  mode?: 'startup' | 'manage' | 'directory'
+  mode?: 'startup' | 'manage' | 'directory' | 'gmail'
   children: React.ReactNode | ((email: string) => React.ReactNode)
 }
 
@@ -82,7 +82,7 @@ export function AccountSignIn({ children, mode = 'startup' }: AccountProps): Rea
     setView(mode === 'startup' ? 'local' : 'signin')
   }
 
-  const directory = mode === 'directory'
+  const directory = mode === 'directory' || mode === 'gmail'
   const waiting = view === 'waiting'
   return (
     <div className={directory ? 'ox-directory-signin' : 'account-entry'}>
@@ -98,11 +98,13 @@ export function AccountSignIn({ children, mode = 'startup' }: AccountProps): Rea
         <h1 id={id}>
           {waiting
             ? 'Finish in your browser'
-            : directory
-              ? 'Sign in to use the directory'
-              : mode === 'startup'
-                ? 'Welcome to OutreachMaxx'
-                : 'Your OutreachMaxx account'}
+            : mode === 'gmail'
+              ? 'Sign in to connect Gmail'
+              : directory
+                ? 'Sign in to use the directory'
+                : mode === 'startup'
+                  ? 'Welcome to OutreachMaxx'
+                  : 'Your OutreachMaxx account'}
         </h1>
         <p>
           {waiting

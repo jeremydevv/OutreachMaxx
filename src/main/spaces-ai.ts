@@ -1,5 +1,5 @@
 import { deviceModels, localDraft, removeModel, unloadModel, activateModel } from './models/device'
-import { shell } from 'electron'
+import { shell } from './platform'
 import { withSpaceStore } from './desk-service'
 import { readCredentials, updateCredentials, type CredentialRecord } from './credentials'
 import { askAi, cancelAi } from './desk-ai'

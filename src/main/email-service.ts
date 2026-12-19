@@ -1,16 +1,18 @@
-import { browserHandoff, respondToCallback } from './browser-handoff'
+import { readCredentials } from './credentials'
+import { accountOrigin, browserHandoff, respondToCallback } from './browser-handoff'
 import { safeStorage } from './secure-storage'
-import { app, shell } from 'electron'
+import { app, shell } from './platform'
 import { createServer, type Server } from 'node:http'
 import { randomBytes, createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { readFile, writeFile, mkdir, rename, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
-import { readOAuthClient, type OAuthClient } from './oauth-config'
+import { mailOptions, readOAuthClient, type OAuthClient } from './oauth-config'
 import type { EmailStatus } from '../preload/outreach'
 import { emailAddress, text } from './outreach-domain'
 
 type Provider = 'gmail' | 'outlook'
 export type Saved = {
+  managedGmail?: true
   provider: Provider
   email: string
   accessToken: string
@@ -74,11 +76,7 @@ export async function refreshSession(saved: Saved): Promise<Saved> {
   const p = tokenParams(saved.provider, saved.clientId ? (saved as OAuthClient) : undefined)
   p.set('grant_type', 'refresh_token')
   p.set('refresh_token', saved.refreshToken)
-  const data = await json(endpoints[saved.provider].token, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: p
-  })
+  const data = await exchange(saved.provider, saved, p)
   return tokens(saved.provider, saved.email, data, saved)
 }
 async function save(s: Saved): Promise<void> {
@@ -107,6 +105,7 @@ export async function getEmailStatus(): Promise<EmailStatus> {
     connected: !!s,
     email: s?.email ?? null,
     provider: s?.provider ?? null,
+    ...mailOptions(),
     available: { gmail: !!client('gmail'), outlook: !!client('outlook') }
   }
 }
@@ -136,6 +135,38 @@ async function json(url: string, init: RequestInit): Promise<Record<string, unkn
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('Email provider returned an invalid response.')
   return value as Record<string, unknown>
+}
+async function desktopBearer(): Promise<string> {
+  const account = (await readCredentials()).account
+  if (!account || account.origin !== accountOrigin() || account.expires * 1000 <= Date.now())
+    throw Error('Sign in to OutreachMaxx to use Gmail, or use your own Gmail app.')
+  return account.token
+}
+
+async function exchange(
+  provider: Provider,
+  registration: Partial<OAuthClient>,
+  body: URLSearchParams
+): Promise<Record<string, unknown>> {
+  if (provider === 'gmail' && registration.managedGmail === true) {
+    if (registration.clientSecret || body.has('client_secret'))
+      throw Error('Invalid Gmail registration.')
+    const origin = accountOrigin()
+    return json(origin + '/api/auth/desktop/gmail', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: origin,
+        Authorization: 'Bearer ' + (await desktopBearer())
+      },
+      body: JSON.stringify(Object.fromEntries(body))
+    })
+  }
+  return json(endpoints[provider].token, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body
+  })
 }
 function tokenParams(
   provider: Provider,
@@ -181,6 +212,7 @@ export async function connectEmail(provider: Provider): Promise<EmailStatus> {
     connected: true,
     email: saved.email,
     provider: saved.provider,
+    ...mailOptions(),
     available: { gmail: !!client('gmail'), outlook: !!client('outlook') }
   }
 }
@@ -197,6 +229,10 @@ async function authorizeSession(provider: Provider, persist: boolean): Promise<S
   const registration = readOAuthClient(provider)
   if (!registration.clientId)
     throw new Error('Set up the email provider in Settings before connecting an account.')
+  if (registration.managedGmail) {
+    await desktopBearer()
+    if (cancelCurrent || sending) throw Error('Finish the current email action first.')
+  }
   const state = randomBytes(32).toString('base64url')
   const verifier = randomBytes(48).toString('base64url')
   const challenge = createHash('sha256').update(verifier).digest('base64url')
@@ -265,11 +301,7 @@ async function authorizeSession(provider: Provider, persist: boolean): Promise<S
         p.set('code', code)
         p.set('redirect_uri', redirect)
         p.set('code_verifier', verifier)
-        const data = await json(endpoints[provider].token, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: p
-        })
+        const data = await exchange(provider, registration, p)
         if (typeof data.access_token !== 'string')
           throw new Error('The email provider did not return a session.')
         const identity = await json(
@@ -453,11 +485,7 @@ export async function sendEmail(input: Message): Promise<{ providerMessageId: st
         const p = tokenParams(saved.provider, saved.clientId ? (saved as OAuthClient) : undefined)
         p.set('grant_type', 'refresh_token')
         p.set('refresh_token', saved.refreshToken)
-        const data = await json(endpoints[saved.provider].token, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: p
-        })
+        const data = await exchange(saved.provider, saved, p)
         saved = tokens(saved.provider, saved.email, data, saved)
         await save(saved)
       } catch {

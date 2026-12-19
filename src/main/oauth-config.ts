@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app } from './platform'
 import { readFileSync } from 'node:fs'
 import { mkdir, writeFile, rename, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -6,7 +6,19 @@ import { randomUUID } from 'node:crypto'
 import { safeStorage } from './secure-storage'
 
 export type MailProvider = 'gmail' | 'outlook'
-export type OAuthClient = { clientId: string; clientSecret?: string }
+export type OAuthClient = { managedGmail?: true; clientId: string; clientSecret?: string }
+declare const __DESKTOP_CLIENTS__: Record<MailProvider, string> | undefined
+const defaults = typeof __DESKTOP_CLIENTS__ === 'undefined' ? undefined : __DESKTOP_CLIENTS__
+export function mailOptions(): {
+  custom: Record<MailProvider, boolean>
+  managed: Record<MailProvider, boolean>
+} {
+  const data = readConfig()
+  return {
+    custom: { gmail: !!data.OUTREACH_GMAIL_CLIENT_ID, outlook: !!data.OUTREACH_OUTLOOK_CLIENT_ID },
+    managed: { gmail: !!defaults?.gmail, outlook: !!defaults?.outlook }
+  }
+}
 function configPath(): string {
   return join(app.getPath('userData'), 'oauth-clients.json')
 }
@@ -56,28 +68,45 @@ export function readOAuthClient(provider: MailProvider): OAuthClient {
     return registration(provider, { clientId: saved, clientSecret })
   }
   const clientId = process.env[id]?.trim()
-  if (!clientId) return { clientId: '' }
+  if (!clientId) {
+    const id = defaults?.[provider]
+    if (!id) return { clientId: '' }
+    if (provider === 'gmail') return { clientId: id, managedGmail: true }
+    return registration(provider, { clientId: id })
+  }
   return registration(provider, {
     clientId,
     clientSecret: provider === 'gmail' ? process.env.OUTREACH_GMAIL_CLIENT_SECRET : undefined
   })
 }
 let writing: Promise<unknown> = Promise.resolve()
-export function configureOAuthClient(provider: MailProvider, input: OAuthClient): Promise<void> {
+export function configureOAuthClient(
+  provider: MailProvider,
+  input: OAuthClient | null
+): Promise<void> {
   const operation = writing.then(async () => {
-    const { clientId, clientSecret } = registration(provider, input)
     const data = readConfig()
     delete data.OUTREACH_GMAIL_CLIENT_SECRET
-    if (provider === 'outlook') data.OUTREACH_OUTLOOK_CLIENT_ID = clientId
-    else {
-      data.OUTREACH_GMAIL_CLIENT_ID = clientId
-      delete data.OUTREACH_GMAIL_CLIENT_SECRET_ENCRYPTED
-      if (clientSecret) {
-        if (!safeStorage.isEncryptionAvailable())
-          throw new Error('Unlock your system credential store to save this registration.')
-        data.OUTREACH_GMAIL_CLIENT_SECRET_ENCRYPTED = safeStorage
-          .encryptString(clientSecret)
-          .toString('base64')
+    if (input === null) {
+      if (!['gmail', 'outlook'].includes(provider) || !defaults?.[provider])
+        throw Error('No default registration available.')
+      if (provider === 'gmail') {
+        delete data.OUTREACH_GMAIL_CLIENT_ID
+        delete data.OUTREACH_GMAIL_CLIENT_SECRET_ENCRYPTED
+      } else delete data.OUTREACH_OUTLOOK_CLIENT_ID
+    } else {
+      const { clientId, clientSecret } = registration(provider, input)
+      if (provider === 'outlook') data.OUTREACH_OUTLOOK_CLIENT_ID = clientId
+      else {
+        data.OUTREACH_GMAIL_CLIENT_ID = clientId
+        delete data.OUTREACH_GMAIL_CLIENT_SECRET_ENCRYPTED
+        if (clientSecret) {
+          if (!safeStorage.isEncryptionAvailable())
+            throw new Error('Unlock your system credential store to save this registration.')
+          data.OUTREACH_GMAIL_CLIENT_SECRET_ENCRYPTED = safeStorage
+            .encryptString(clientSecret)
+            .toString('base64')
+        }
       }
     }
     await mkdir(app.getPath('userData'), { recursive: true, mode: 0o700 })

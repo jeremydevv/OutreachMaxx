@@ -1,4 +1,4 @@
-import { dialog } from 'electron'
+import { dialog } from './platform'
 import { stat, readFile } from 'node:fs/promises'
 import { basename, extname } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'

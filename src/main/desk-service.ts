@@ -1,4 +1,4 @@
-import { app, dialog } from 'electron'
+import { resourcesPath, app, dialog } from './platform'
 import { randomUUID, createHash, randomBytes } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
@@ -757,7 +757,7 @@ export function reachRuntime(): { directory: string; cache: { key: string; path:
 }
 
 function researchHelpers(): string {
-  return app.isPackaged ? join(process.resourcesPath, 'reach') : helperDirectory(app.getAppPath())
+  return app.isPackaged ? join(resourcesPath(), 'reach') : helperDirectory(app.getAppPath())
 }
 async function addProspect(a: Extract<DeskAction, { type: 'addProspect' }>): Promise<DeskState> {
   const email = emailAddress(a.email)

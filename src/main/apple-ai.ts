@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
-import { app } from 'electron'
+import { resourcesPath, app } from './platform'
 import type { AppleStatus } from '../preload/spaces'
 
 const messages = {
@@ -22,7 +22,7 @@ async function invoke(input?: Input, signal?: AbortSignal): Promise<Answer> {
   signal?.throwIfAborted()
   if (process.platform !== 'darwin' || process.arch !== 'arm64') return { status: 'unsupported' }
   const binary = app.isPackaged
-    ? join(process.resourcesPath, 'vault', 'OutreachAppleAI')
+    ? join(resourcesPath(), 'vault', 'OutreachAppleAI')
     : join(app.getAppPath(), '.runtime', 'vault', 'OutreachAppleAI')
   const payload = input ? JSON.stringify(input) : ''
   if (Buffer.byteLength(payload) > 32768) throw Error(messages.tooLong)

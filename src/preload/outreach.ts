@@ -41,6 +41,8 @@ export interface Workspace {
   stepTimes: Record<string, number>
 }
 export interface EmailStatus {
+  custom?: Record<'gmail' | 'outlook', boolean>
+  managed?: Record<'gmail' | 'outlook', boolean>
   error?: string
   connected: boolean
   email: string | null
@@ -54,7 +56,7 @@ export interface OutreachApi {
   getEmailStatus(): Promise<EmailStatus>
   configureEmail(
     provider: 'gmail' | 'outlook',
-    registration: { clientId: string; clientSecret?: string }
+    registration: { clientId: string; clientSecret?: string } | null
   ): Promise<void>
   connectEmail(provider: 'gmail' | 'outlook'): Promise<EmailStatus>
   cancelEmailConnection(): Promise<void>

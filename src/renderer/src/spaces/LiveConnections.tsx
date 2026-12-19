@@ -1,3 +1,4 @@
+import { AccountSignIn } from '../onboarding/AccountSignIn'
 import { limited, modelName, orderedModels, sizeOf } from './modelLabels'
 import { useEffect, useRef, useState } from 'react'
 import { RouterConnection } from './RouterConnection'
@@ -563,6 +564,8 @@ export function MailConnector({
   const [pending, busy] = useState('')
   const [problem, warn] = useState('')
   const [setup, choose] = useState<'Gmail' | 'Outlook'>()
+  const [notice, showNotice] = useState(false)
+  const [options, setOptions] = useState<Awaited<ReturnType<typeof api.getEmailStatus>>>()
   const [available, setAvailable] = useState<{ gmail: boolean; outlook: boolean }>()
   const api = window.outreachmaxx!
   const { notify } = useWorkspace()
@@ -574,7 +577,10 @@ export function MailConnector({
     api
       .getEmailStatus()
       .then((s) => {
-        if (!controller.signal.aborted) setAvailable(s.available)
+        if (!controller.signal.aborted) {
+          setOptions(s)
+          setAvailable(s.available)
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -608,7 +614,9 @@ export function MailConnector({
         })
         form.reset()
         if (request.signal.aborted) return
-        setAvailable((old) => ({ gmail: false, outlook: false, ...old, [provider]: true }))
+        const status = await api.getEmailStatus()
+        setAvailable(status.available)
+        setOptions(status)
         choose(undefined)
       }
       await api.deskAction({ type: 'connectOauth', provider })
@@ -624,7 +632,40 @@ export function MailConnector({
       if (!request.signal.aborted) busy('')
     }
   }
-  const content = setup ? (
+  const content = notice ? (
+    <div className="ox-live-form">
+      <strong>Connect Gmail with OutreachMaxx</strong>
+      <p className="ox-live-help">
+        To connect and renew access, our service briefly processes your Google authorization code
+        and tokens over HTTPS. We don’t log or store them on our servers. Mail goes directly between
+        Google and this device.
+      </p>
+      <button
+        className="ox-link"
+        type="button"
+        onClick={() => {
+          showNotice(false)
+          choose('Gmail')
+        }}
+      >
+        Use your own Gmail app for a direct connection
+      </button>
+      <div className="ox-modal-foot">
+        <Action onClick={() => showNotice(false)}>Back</Action>
+        <AccountSignIn mode="gmail">
+          <Action
+            kind="primary"
+            onClick={() => {
+              showNotice(false)
+              void link('Gmail')
+            }}
+          >
+            Continue to Google
+          </Action>
+        </AccountSignIn>
+      </div>
+    </div>
+  ) : setup ? (
     <form
       className="ox-live-form"
       onSubmit={(e) => {
@@ -700,7 +741,11 @@ export function MailConnector({
             key={p}
             type="button"
             disabled={!!pending || !available}
-            onClick={() => void link(p)}
+            onClick={() =>
+              p === 'Gmail' && options?.managed?.gmail && !options.custom?.gmail
+                ? showNotice(true)
+                : void link(p)
+            }
           >
             <ProviderMark provider={p} />
             <strong>
@@ -723,7 +768,30 @@ export function MailConnector({
         </div>
       ) : available && (available.gmail || available.outlook) ? (
         <div className="ox-inline">
-          <span className="ox-live-help">To add another address, choose its provider again.</span>
+          {providers.map((p) => {
+            const id = p === 'Gmail' ? 'gmail' : 'outlook'
+            if (!options?.managed?.[id] || !options.custom?.[id]) return null
+            return (
+              <button
+                type="button"
+                key={p}
+                className="ox-link"
+                onClick={async () => {
+                  try {
+                    await api.configureEmail(id, null)
+                    const status = await api.getEmailStatus()
+                    setOptions(status)
+                    setAvailable(status.available)
+                    warn('')
+                  } catch (e) {
+                    warn(errorText(e))
+                  }
+                }}
+              >
+                Switch {p} back to OutreachMaxx
+              </button>
+            )
+          })}
           {providers.map(
             (p) =>
               available[p === 'Gmail' ? 'gmail' : 'outlook'] && (
@@ -736,7 +804,7 @@ export function MailConnector({
                     choose(p)
                   }}
                 >
-                  Change {p} registration
+                  Use your own {p} app
                 </button>
               )
           )}

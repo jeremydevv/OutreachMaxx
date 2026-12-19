@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { app, ipcMain, Menu, shell, type BrowserWindow } from 'electron'
+import { shell } from './platform'
+import type { DesktopSession } from './session'
 import {
   configureAI,
   getProviders,
@@ -37,23 +38,14 @@ import type {
 } from '../preload/reach'
 import type { SpacesApi } from '../preload/spaces'
 
-export function registerSpaces(window: BrowserWindow): void {
-  const channels: string[] = []
+export function registerSpaces(window: DesktopSession): void {
   function register<T extends unknown[], R>(
     name: string,
     run: (...args: T) => R,
     max = 65000
   ): void {
     const channel = 'spaces:' + name
-    channels.push(channel)
-    ipcMain.removeHandler(channel)
-    ipcMain.handle(channel, async (event, ...args) => {
-      if (
-        window.isDestroyed() ||
-        event.sender !== window.webContents ||
-        event.senderFrame !== window.webContents.mainFrame
-      )
-        throw Error('Unavailable')
+    window.handle(channel, async (...args: unknown[]) => {
       if (name !== 'file' && JSON.stringify(args).length > max)
         throw Error('This request is too large.')
       try {
@@ -63,34 +55,10 @@ export function registerSpaces(window: BrowserWindow): void {
       }
     })
   }
-  const settingsAvailable = (enabled: boolean): void => {
-    const item = Menu.getApplicationMenu()?.getMenuItemById('spaces-settings')
-    if (item) item.enabled = enabled === true
-  }
-  register('settings-available', settingsAvailable)
-  window.webContents.on('did-start-loading', () => settingsAvailable(false))
-  window.on('closed', () => settingsAvailable(false))
-  // Electron cancels the initial quit when beforeunload defers for a write.
-  // On macOS, closing the window alone would leave the whole app running.
-  let leaving: 'quit' | 'close' | undefined
-  const quitting = (): void => {
-    leaving = 'quit'
-  }
-  app.on('before-quit', quitting)
-  window.on('close', () => {
-    leaving ??= 'close'
-  })
-  register('after-save', (ready: boolean) => {
-    const resume = leaving
-    leaving = undefined
-    if (ready !== true) return
-    setImmediate(() => {
-      if (window.isDestroyed()) return
-      if (resume === 'quit') app.quit()
-      else if (resume === 'close') window.close()
-      else window.webContents.reload()
-    })
-  })
+  register('settings-available', window.settingsEnabled)
+  window.onNavigate(() => window.settingsEnabled(false))
+  window.onClose(() => window.settingsEnabled(false))
+  register('after-save', window.afterSave)
   register('load', async () => {
     const [saved, mail, ai] = await Promise.all([readWorkspace(), readMail(), getProviders()])
     return { saved, mail, ai, sharedDirectory: directoryAccess() }
@@ -105,8 +73,7 @@ export function registerSpaces(window: BrowserWindow): void {
   register('pause-model', pauseModel)
   register('unload-model', unloadModel)
   const stopModels = onModelState((progress, loaded) => {
-    if (!window.isDestroyed() && !window.webContents.isDestroyed())
-      window.webContents.send('spaces:model-state', progress, loaded)
+    if (!window.isDestroyed()) window.webContents.send('spaces:model-state', progress, loaded)
   })
   register('mail', readMail)
   register('prepare', prepareMail, 3_000_000)
@@ -244,11 +211,9 @@ export function registerSpaces(window: BrowserWindow): void {
     releaseAI()
     clearReviews()
   }
-  window.webContents.on('did-start-navigation', release)
-  window.once('closed', () => {
+  window.onNavigate(release)
+  window.onClose(() => {
     stopModels()
-    app.removeListener('before-quit', quitting)
     release()
-    for (const channel of channels) ipcMain.removeHandler(channel)
   })
 }

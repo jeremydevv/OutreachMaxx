@@ -32,7 +32,7 @@ const providers = {
       'Gmail asks for your identity, read and send access, and permission to renew the connection. Read access can cover your mailbox.',
     steps: [
       'In the desktop app, open Settings, then Sending accounts.',
-      'Choose Add email account, then Set up Gmail or Connect Gmail. If prompted, enter the desktop client details for your Google project.',
+      'Choose Connect Gmail and review how OutreachMaxx handles authorization and renewal. For a direct connection, choose Use your own Gmail app.',
       'Choose the right Google address and review the requested permissions. Return to the app to set your default sender.'
     ]
   },
@@ -43,7 +43,7 @@ const providers = {
       'Microsoft asks for profile details, mail read and send access, and offline access to renew the connection. Your organization may require approval.',
     steps: [
       'In the desktop app, open Settings, then Sending accounts.',
-      'Choose Add email account, then Set up Outlook or Connect Outlook. If prompted, enter the application ID for your Microsoft desktop client.',
+      'Choose Connect Outlook. To use a separate registration, choose Use your own Outlook app.',
       'Confirm your Microsoft address and review access. Return to the app to set your default sender.'
     ]
   },

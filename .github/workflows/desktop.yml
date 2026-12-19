@@ -22,7 +22,8 @@ env:
 
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: [self-hosted, Linux, X64, omx-build]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,6 +44,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npm run build:desktop
+      - run: cargo test --locked --release --manifest-path src-tauri/Cargo.toml
       - name: Desktop, account and directory workflows
         run: xvfb-run -a --server-args="-screen 0 1920x1200x24" npm run test:directory
       - run: npm run test:reach
@@ -58,20 +61,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
-            target: linux
-            installer: linux-x64.AppImage
-          - os: windows-2025
-            target: win
-            installer: win-x64.exe
-          - os: macos-26
-            target: mac
-            installer: mac-arm64.dmg
-          - os: macos-26-intel
-            target: mac:intel
-            installer: mac-x64.dmg
-    name: Package ${{ matrix.installer }}
-    runs-on: ${{ matrix.os }}
+          - os: Linux
+            arch: X64
+          - os: Windows
+            arch: X64
+          - os: macOS
+            arch: ARM64
+          - os: macOS
+            arch: X64
+    name: Package ${{ matrix.os }} ${{ matrix.arch }}
+    runs-on: [self-hosted, "${{ matrix.os }}", "${{ matrix.arch }}", omx-build]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,44 +85,21 @@ jobs:
           go-version: '1.26.x'
           cache: false
       - run: npm ci
-      - run: npm run build:${{ matrix.target }}
-      - name: Launch the packaged application
-        if: runner.os == 'macOS'
-        run: npm run test:package
-      - name: Inspect the Windows archive
-        if: runner.os == 'Windows'
-        run: npm run test:package -- --archive-only
-      - name: Verify the native Windows setup screen
-        if: runner.os == 'Windows'
-        shell: powershell
-        timeout-minutes: 3
-        run: ./scripts/check-windows.ps1
-      - name: Launch with an isolated Linux credential store
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq gnome-keyring libsecret-tools
-          xvfb-run -a dbus-run-session -- bash -euc '
-            export XDG_RUNTIME_DIR="$(mktemp -d)"
-            export HOME="$(mktemp -d)"
-            export XDG_CURRENT_DESKTOP=GNOME
-            eval "$(openssl rand -hex 20 | gnome-keyring-daemon --unlock --components=secrets)"
-            eval "$(gnome-keyring-daemon --start --components=secrets)"
-            openssl rand -hex 20 | timeout 15s secret-tool store --label=Package-check service outreachmaxx-test
-            secret-tool clear service outreachmaxx-test
-            npm run test:package
-          '
-      - name: Inspect the installer
-        shell: bash
-        run: |
-          version="$(node -p 'require("./package.json").version')"
-          test -s "dist/OutreachMaxx-$version-${{ matrix.installer }}"
+      - name: Build Tauri installer
+        env:
+          OUTREACH_PUBLIC_GMAIL_ID: ${{ vars.OUTREACH_PUBLIC_GMAIL_ID }}
+          OUTREACH_PUBLIC_OUTLOOK_ID: ${{ vars.OUTREACH_PUBLIC_OUTLOOK_ID }}
+        run: npm run package:desktop
+      - run: cargo test --locked --release --manifest-path src-tauri/Cargo.toml
+      - run: npm run test:desktop:package
+      - if: github.ref_type == 'tag' && github.event_name == 'push'
+        run: node scripts/desktop/stage-release.mjs
       - name: Transfer the tagged installer
         if: github.ref_type == 'tag' && github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: installer-${{ matrix.installer }}
-          path: dist/OutreachMaxx-*-${{ matrix.installer }}
+          name: installer-${{ matrix.os }}-${{ matrix.arch }}
+          path: installers/*
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -133,7 +109,8 @@ jobs:
     if: >-
       github.repository == 'jeremydevv/OutreachMaxx' &&
       github.event_name == 'push' && github.ref_type == 'tag'
-    runs-on: ubuntu-24.04
+    environment: desktop-release
+    runs-on: [self-hosted, Linux, X64, omx-publisher]
     timeout-minutes: 20
     permissions:
       contents: write
@@ -152,7 +129,11 @@ jobs:
           pattern: installer-*
           path: installers
           merge-multiple: true
-      - name: Validate and hash the complete installer set
+      - run: npm ci --ignore-scripts
+      - name: Validate, sign and hash the complete installer set
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: node scripts/release.mjs
       - name: Attest installer provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2

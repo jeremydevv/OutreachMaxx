@@ -1,0 +1,276 @@
+/* Caption buttons stay at their system size when the web content zooms. */
+:root:not([data-native-fullscreen]) .app-shell[data-platform='win'] {
+  --window-right: max(152px, calc(138px / var(--desktop-zoom, 1) + 14px));
+}
+:root:not([data-native-fullscreen]) .app-shell[data-platform='mac'] {
+  --window-left: max(92px, calc(92px / var(--desktop-zoom, 1)));
+}
+.desktop-window-buttons {
+  zoom: calc(1 / var(--desktop-zoom, 1));
+  display: flex;
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 9999;
+  background: #fff;
+}
+.desktop-window-buttons button {
+  width: 46px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #42536b;
+  font:
+    10px 'Segoe Fluent Icons',
+    'Segoe MDL2 Assets',
+    sans-serif;
+}
+.desktop-window-buttons button:hover {
+  background: #eaeaea;
+}
+.desktop-window-buttons button:last-child:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+:root[data-native-fullscreen] .desktop-window-buttons {
+  display: none;
+}
+
+/* WebKit balances even two-line "pretty" paragraphs. Chromium uses the
+   available width for the first line of these setup and empty-state labels. */
+:root
+  .app-shell:not([data-platform='win'])
+  :is(
+    .account-entry p,
+    .account-entry small,
+    .account-menu-connected p,
+    .ox-step > p,
+    .ox-empty p
+  ) {
+  text-wrap: wrap;
+}
+
+/* WebKit uses a different tabular zero for the Apple system font's ch unit. */
+:root .app-shell[data-platform='mac'] .ox-step > p {
+  max-width: 34.64em;
+}
+/* The earlier rail layout constrains the subtitle to 51ch instead of 55ch. */
+:root .app-shell[data-platform='mac'] .ox-setup-rail + .ox-steps .ox-step > p {
+  max-width: 32.124em;
+  /* Keep the final pair of words together in the older résumé step. */
+  &:has(+ .ox-resume-button) {
+    padding-inline-end: 1.25em;
+  }
+}
+
+:root .app-shell[data-platform='mac'] .spaces-app {
+  & :is(.ox-message > p, .ox-exact p, .ox-quoted p) {
+    max-width: 48.11em;
+  }
+  & .ox-catalog-lead p {
+    max-width: 36.534em;
+    text-wrap: pretty;
+  }
+  & .ox-directory-signin p {
+    max-width: 30.234em;
+    text-wrap: wrap;
+  }
+}
+
+/* Only when macOS always shows scrollbars. Keep overlay scrollbars on
+   trackpad systems and native high-contrast controls unchanged. */
+@media (prefers-contrast: no-preference) {
+  :root[data-desktop-scrollbars] .app-shell ::-webkit-scrollbar {
+    width: 15px;
+    height: 15px;
+    background: light-dark(#fafafa, #2c2c2c);
+    box-shadow:
+      inset 1px 0 light-dark(#e8e8e8, #3d3d3d),
+      inset -1px 0 light-dark(#ededed, #515151);
+  }
+  :root[data-desktop-scrollbars] .app-shell ::-webkit-scrollbar-thumb {
+    min-height: 20px;
+    min-width: 20px;
+    background: light-dark(#c1c1c1, #6b6b6b);
+    background-clip: padding-box;
+    border: solid transparent;
+    border-width: 1px 3px 1px 4px;
+    border-radius: 10px;
+  }
+  :root[data-desktop-scrollbars] .app-shell ::-webkit-scrollbar-thumb:horizontal {
+    border-width: 4px 1px 3px 1px;
+  }
+  :root[data-desktop-scrollbars] .app-shell ::-webkit-scrollbar-thumb:hover {
+    background-color: light-dark(#858585, #a7a7a7);
+  }
+}
+
+/* WebKitGTK rounds the width of a zero to whole pixels at common Linux
+   display scales. Match the advance of the bundled IBM Plex Sans numerals. */
+:root .app-shell[data-platform='other'] .spaces-app {
+  & .ox-step > p {
+    max-width: 33em;
+  }
+  & .ox-setup-rail + .ox-steps .ox-step > p {
+    max-width: 30.6em;
+  }
+  & :is(.ox-message > p, .ox-exact p, .ox-quoted p) {
+    max-width: 46.8em;
+  }
+  & .ox-directory-signin p {
+    max-width: 28.8em;
+    text-wrap: wrap;
+  }
+  & .ox-catalog-lead p {
+    max-width: 34.8em;
+  }
+  & .ox-documents p {
+    max-width: 28.2em;
+  }
+  & .ox-empty p {
+    max-width: 25.2em;
+  }
+}
+
+/* Keep a 15px gutter on classic Linux scrollbars. */
+@media (prefers-contrast: no-preference) {
+  :root .app-shell[data-platform='other'] ::-webkit-scrollbar {
+    width: 15px;
+    height: 15px;
+    background: light-dark(#fcfcfc, #2c2c2c);
+  }
+  :root .app-shell[data-platform='other'] ::-webkit-scrollbar-thumb {
+    min-height: 26px;
+    min-width: 26px;
+    border-radius: 9px;
+    border: 3px solid transparent;
+    background: light-dark(#888, #a0a0a0) padding-box;
+  }
+  :root .app-shell[data-platform='other'] ::-webkit-scrollbar-thumb:hover {
+    background-color: light-dark(#666, #c0c0c0);
+  }
+}
+
+/* At standard display scales some versions of WebKitGTK floor line heights
+   to whole pixels. Round the common IBM Plex styles to the nearer pixel there.
+   Keep fractional metrics wherever the webview supports them. */
+[data-whole-lines] .spaces-app {
+  &,
+  & small {
+    line-height: 1.47;
+  }
+  & :is(h1, h2, h3, h4) {
+    line-height: 1.25;
+  }
+  & p {
+    line-height: 1.572;
+  }
+}
+:root[data-whole-lines] .app-shell {
+  & .account-entry h1 {
+    line-height: 1.18;
+  }
+  & .account-entry small {
+    line-height: 1.572;
+  }
+  & .spaces-app .ox-ai-setup small {
+    line-height: 1.47;
+  }
+  & .ox-setup-rail + .ox-steps {
+    & .step-0 > p {
+      letter-spacing: -0.014em;
+    }
+    & .step-1 > p {
+      padding-inline-end: 2.1em;
+    }
+  }
+  & .account-entry p {
+    letter-spacing: -0.019em;
+  }
+  & .ox-lines,
+  & .ox-profile-page p,
+  & .ox-source-word,
+  & .ox-empty p {
+    letter-spacing: -0.015em;
+  }
+  & .ox-message > p,
+  & .ox-quoted p,
+  & .ox-exact p {
+    letter-spacing: -0.009em;
+  }
+}
+
+/* A modal is in the browser's top layer. Filter its underlying page once
+   so both off-screen and composited WebKit views show the same glass. */
+@media (prefers-contrast: no-preference) {
+  :root
+    .app-shell:not([data-platform='win'])
+    .spaces-app:has(.ox-modal:modal:not(.ox-contact-modal)) {
+    & > :is(.ox-layout, .ox-setup) {
+      filter: blur(5px) saturate(87%);
+    }
+    & .ox-modal::backdrop {
+      backdrop-filter: none;
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root
+    .app-shell:not([data-platform='win'])
+    .spaces-app:has(.ox-modal:modal:not(.ox-contact-modal))
+    > :is(.ox-layout, .ox-setup) {
+    filter: none;
+  }
+}
+
+/* Match how Chromium snaps the system font and trailing icon to device
+   pixels. The button, checkbox and surrounding row boxes stay in normal flow. */
+:root .app-shell[data-platform='mac'] .spaces-app .ox-contact-row {
+  & :is(.ox-identity small, .ox-contact-area, .ox-contact-region, .ox-identity strong, .ox-score) {
+    position: relative;
+    top: -0.4px;
+    left: 0.2px;
+  }
+  & .ox-identity strong {
+    top: -0.6px;
+  }
+  & .ox-avatar {
+    position: relative;
+    top: -0.4px;
+  }
+  & .ox-score {
+    top: -0.2px;
+  }
+  & > button > svg {
+    position: relative;
+    left: -0.2px;
+  }
+}
+
+/* With a saturated blue stop, WebKit can wrap the blue channel to zero
+   while compositing these two transparent ellipses. Leave one step of headroom. */
+:root .app-shell[data-platform='mac'] .spaces-app[data-theme='light'] .ox-launch {
+  background-image:
+    radial-gradient(ellipse 55% 155% at 95% -37%, #c9e3fe 0%, #c9e3fe00 90%),
+    radial-gradient(ellipse 45% 105% at 12% -5%, #e3effe 0%, #e3effe00 90%),
+    linear-gradient(130deg, #eef5ff, #f7faff 43%, #eef0ff 90%);
+}
+
+:root .app-shell[data-platform='mac'] .spaces-app {
+  /* Top-layer menus in WebKit can lose :focus-within or their backdrop
+     while the input is still active. Keep the search state legible. */
+  & .ox-batch-setup:has(.ox-suggestions:popover-open) {
+    box-shadow:
+      0 0 0 1.5px #82a8fc,
+      0 6px 18px #285ca318;
+  }
+  & .ox-suggestions:popover-open {
+    background-color: light-dark(#fafcff, #19212f);
+  }
+  & input[type='search']:not(:focus, :hover)::-webkit-search-cancel-button {
+    opacity: 0;
+    pointer-events: none;
+  }
+}

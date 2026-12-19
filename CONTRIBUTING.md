@@ -15,9 +15,11 @@ npm --prefix website ci
 npm run test:directory
 ```
 
-The last command uses Electron and a local Worker. It exercises multiple sending accounts, message review, replies and directory sharing with isolated data. Run it in a graphical session. On Linux a virtual display such as Xvfb also works.
+For the [native desktop](DESKTOP.md), also run `npm run test:desktop`, then `npm run build:desktop && npm run test:desktop:package`. Compare the Electron reference and native client in both appearances with `npm run report:desktop` on macOS.
 
-`npm run build:unpack` builds the desktop application for your computer. Run `npm run test:package -- --archive-only` to check its contents without launching it.
+`npm run test:directory` uses Electron and a local Worker. It exercises multiple sending accounts, message review, replies and directory sharing with isolated data. Run it in a graphical session. On Linux a virtual display such as Xvfb also works.
+
+`npm run build:unpack` builds the Electron reference for your computer. Run `npm run test:package -- --archive-only` to check its contents without launching it.
 
 ## Website
 

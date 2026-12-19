@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { app } from 'electron'
+import { resourcesPath, app } from './platform'
 import { mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { activeCredential } from './ai-service'
@@ -78,7 +78,7 @@ async function askAiTask(
   }
   const windows = process.platform === 'win32'
   const name = windows ? 'codex.exe' : 'codex'
-  const bundled = join(process.resourcesPath, 'codex', 'bin', name)
+  const bundled = join(resourcesPath(), 'codex', 'bin', name)
   const executable =
     app.isPackaged || existsSync(bundled)
       ? bundled

@@ -1,18 +1,15 @@
-import { AccountAuth } from './account-auth'
-import { app, BrowserWindow, ipcMain, shell, session, powerMonitor } from 'electron'
+import { registerOnboarding } from './onboarding-ipc'
+import { electronSession } from './electron-session'
+import { app, BrowserWindow, session, powerMonitor } from 'electron'
 import { syncMail, cancelWork } from './desk-service'
 import { join } from 'path'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { optimizer, is } from '@electron-toolkit/utils'
 import { installMenu } from './app-menu'
 import { developmentBuild } from './browser-handoff'
 import { registerSpaces } from './spaces-ipc'
 import { registerOutreach } from './outreach-ipc'
 import icon from '../../resources/icon.png?asset'
-import { readCredentials, updateCredentials } from './credentials'
-import { verifyProviderKey } from './provider-keys'
-import { ChatGPTAuth } from './chatgpt-auth'
-import type { ApiProvider, VerifyResult } from '../preload/api'
 
 // Keep workspaces, browser sessions and credentials isolated by release channel.
 const profile = developmentBuild() ? 'OutreachMaxx Development' : 'OutreachMaxx Desktop'
@@ -21,136 +18,7 @@ mkdirSync(dir, { recursive: true, mode: 0o700 })
 app.setPath('userData', dir)
 app.setPath('sessionData', dir)
 app.setName(profile)
-const providerNames: Record<ApiProvider, string> = {
-  openai: 'OpenAI',
-  anthropic: 'Claude',
-  openrouter: 'OpenRouter'
-}
-const providerHelp: Record<ApiProvider | 'gmail' | 'outlook', string> = {
-  gmail: 'https://github.com/jeremydevv/OutreachMaxx#gmail',
-  outlook: 'https://github.com/jeremydevv/OutreachMaxx#outlook',
-  openai: 'https://platform.openai.com/api-keys',
-  anthropic: 'https://platform.claude.com/settings/keys',
-  openrouter: 'https://openrouter.ai/settings/keys'
-}
-
-function isProvider(value: unknown): value is ApiProvider {
-  return value === 'openai'
-}
-
-const ipcChannels = [
-  'account:status',
-  'account:start',
-  'account:cancel',
-  'account:signout',
-  'onboarding:status',
-  'onboarding:verify-key',
-  'onboarding:provider-help',
-  'onboarding:start-chatgpt',
-  'onboarding:cancel-chatgpt'
-]
 let handlerWindow: BrowserWindow | null = null
-function registerOnboardingHandlers(window: BrowserWindow): void {
-  for (const channel of ipcChannels) ipcMain.removeHandler(channel)
-  handlerWindow = window
-  const chatgptAuth = new ChatGPTAuth(window)
-  const fromWindow = (sender: Electron.WebContents): boolean => sender === window.webContents
-  const accountAuth = new AccountAuth(window)
-  for (const [channel, action] of [
-    ['account:signout', () => accountAuth.signOut()],
-    ['account:status', () => accountAuth.status()],
-    ['account:start', () => accountAuth.start()],
-    ['account:cancel', () => accountAuth.cancel()]
-  ] as const)
-    ipcMain.handle(channel, (event) => {
-      if (!fromWindow(event.sender) || event.senderFrame !== window.webContents.mainFrame)
-        throw new Error('Unavailable')
-      return action()
-    })
-  window.once('closed', () => accountAuth.cancel())
-
-  ipcMain.handle('onboarding:status', async (event) => {
-    if (!fromWindow(event.sender) || event.senderFrame !== window.webContents.mainFrame)
-      throw new Error('Unavailable')
-    const credentials = await readCredentials()
-    const active = credentials.active
-    const connected =
-      active?.kind === 'api'
-        ? active.provider === 'openai' && !!credentials.apiKeys[active.provider]
-        : active?.kind === 'chatgpt'
-          ? !!credentials.chatgpt?.[active.clientId]
-          : false
-    return {
-      connected,
-      providerName: connected
-        ? active?.kind === 'api'
-          ? providerNames[active.provider]
-          : 'ChatGPT'
-        : null
-    }
-  })
-  ipcMain.handle(
-    'onboarding:verify-key',
-    async (event, provider: unknown, value: unknown): Promise<VerifyResult> => {
-      if (!fromWindow(event.sender) || event.senderFrame !== window.webContents.mainFrame)
-        throw new Error('Unavailable')
-      if (!isProvider(provider) || typeof value !== 'string')
-        return { status: 'invalid', message: 'Enter a valid API key and try again.' }
-      const key = value.trim()
-      try {
-        await readCredentials()
-      } catch {
-        return {
-          status: 'unavailable',
-          message: 'Secure storage is unavailable. The key was not sent or saved.'
-        }
-      }
-      const result = await verifyProviderKey(provider, key)
-      if (result.status !== 'connected') return result
-      try {
-        await updateCredentials((credentials) => {
-          credentials.apiKeys[provider] = key
-          credentials.active = { kind: 'api', provider }
-        })
-        return result
-      } catch {
-        return {
-          status: 'unavailable',
-          message: 'Secure storage is unavailable. The key was not saved.'
-        }
-      }
-    }
-  )
-  ipcMain.handle('onboarding:provider-help', async (event, provider: unknown) => {
-    if (
-      !fromWindow(event.sender) ||
-      event.senderFrame !== window.webContents.mainFrame ||
-      (!isProvider(provider) &&
-        provider !== 'anthropic' &&
-        provider !== 'openrouter' &&
-        provider !== 'gmail' &&
-        provider !== 'outlook')
-    )
-      return
-    await shell.openExternal(providerHelp[provider])
-  })
-  ipcMain.handle('onboarding:start-chatgpt', async (event) => {
-    if (!fromWindow(event.sender) || event.senderFrame !== window.webContents.mainFrame)
-      throw new Error('Unavailable')
-    return chatgptAuth.start()
-  })
-  ipcMain.handle('onboarding:cancel-chatgpt', async (event) => {
-    if (!fromWindow(event.sender) || event.senderFrame !== window.webContents.mainFrame)
-      throw new Error('Unavailable')
-    chatgptAuth.cancel()
-  })
-  window.on('closed', () => {
-    chatgptAuth.cancel(false)
-    if (handlerWindow !== window) return
-    handlerWindow = null
-    for (const channel of ipcChannels) ipcMain.removeHandler(channel)
-  })
-}
 
 function createWindow(): void {
   // Create the browser window.
@@ -198,9 +66,14 @@ function createWindow(): void {
 
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
-  registerOnboardingHandlers(mainWindow)
-  registerOutreach(mainWindow)
-  registerSpaces(mainWindow)
+  handlerWindow = mainWindow
+  mainWindow.once('closed', () => {
+    if (handlerWindow === mainWindow) handlerWindow = null
+  })
+  const desktop = electronSession(mainWindow)
+  registerOnboarding(desktop)
+  registerOutreach(desktop)
+  registerSpaces(desktop)
   const renderer = !app.isPackaged && is.dev && process.env.ELECTRON_RENDERER_URL
   if (renderer) {
     const url = new URL(renderer)
@@ -217,7 +90,17 @@ function createWindow(): void {
   }
 }
 
-const hasLock = app.requestSingleInstanceLock()
+function nativeProfileActive(): boolean {
+  try {
+    const pid = Number(readFileSync(join(app.getPath('userData'), '.desktop-owner'), 'utf8').trim())
+    if (!Number.isSafeInteger(pid) || pid <= 0) return false
+    process.kill(pid, 0)
+    return true
+  } catch (e) {
+    return !['ENOENT', 'ESRCH'].includes((e as NodeJS.ErrnoException).code || '')
+  }
+}
+const hasLock = app.requestSingleInstanceLock() && !nativeProfileActive()
 if (!hasLock) app.quit()
 app.on('second-instance', () => {
   const window = BrowserWindow.getAllWindows()[0]

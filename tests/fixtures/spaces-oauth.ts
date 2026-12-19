@@ -1,5 +1,6 @@
 import { readOAuthClient } from '../../src/main/oauth-config'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { publishState } from './publish-state.mjs'
 import type { EmailStatus } from '../../src/preload/outreach'
 import type { Saved } from '../../src/main/email-service'
 export async function authorizeEmail(provider: Saved['provider']): Promise<Saved> {
@@ -7,7 +8,7 @@ export async function authorizeEmail(provider: Saved['provider']): Promise<Saved
   const path = process.env.OUTREACH_TEST_STATE!
   const state = JSON.parse(readFileSync(path, 'utf8'))
   const count = (state[provider] || 0) + 1
-  writeFileSync(path, JSON.stringify({ ...state, [provider]: count }))
+  publishState(path, { ...state, [provider]: count })
   const email =
     provider === 'gmail'
       ? (count >= 2 ? 'school' : 'personal') + '@example.test'

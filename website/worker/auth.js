@@ -1,3 +1,4 @@
+import { gmailExchange } from './gmail.js'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { origins } from '../shared/site.js'
 const jwks = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
@@ -299,6 +300,11 @@ export async function auth(request, env) {
     return json({ error: 'Invalid request' }, 400)
   }
   if (!body || typeof body !== 'object') return json({ error: 'Invalid request' }, 400)
+  if (path === '/api/auth/desktop/gmail') {
+    if (url.search || request.headers.has('Cookie') || !await identity(request, env, 'desktop'))
+      return json({error:'Sign in to OutreachMaxx.'},401)
+    return gmailExchange(body, env)
+  }
   if (path === '/api/auth/desktop/start') {
     if (!valid(body.challenge)) return json({ error: 'Invalid request' }, 400)
     const id = random(),

@@ -166,3 +166,7 @@ user-data/
 **/Screenshots/
 *.xcuserstate
 .env.example.local
+
+src-tauri/target/
+src-tauri/gen/
+installers/

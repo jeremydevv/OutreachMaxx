@@ -314,34 +314,35 @@ export function Mail(): React.JSX.Element {
     drafts ? p.draft && (!batchOnly || route.selection?.includes(p.id)) : mailboxMessage(p)
   )
   const tags = Array.from(new Set(source.flatMap((p) => p.tags))).sort()
+  function matches(p: Contact, query: string, category: string): boolean {
+    if (!drafts && p.stage === 'Archived' && category !== 'Archived') return false
+    if (category === 'Needs reply' && !needsReply(p)) return false
+    if (category === 'Waiting' && (p.stage !== 'Email sent' || lastIncoming(p))) return false
+    if (category === 'Follow up' && !p.followUp) return false
+    if (category === 'Archived' && p.stage !== 'Archived') return false
+    if (category.startsWith('tag:') && !p.tags.includes(category.slice(4))) return false
+    return matchText(
+      [
+        p.name,
+        p.org,
+        p.email,
+        p.department || '',
+        p.phone || '',
+        p.otherEmail || '',
+        p.role,
+        p.region,
+        ...p.tags,
+        ...(drafts
+          ? [p.draft!.subject, p.draft!.body]
+          : p.messages.flatMap((m) =>
+              p.pendingDecision && m.incoming ? ['Decision made'] : [m.subject, m.body]
+            ))
+      ],
+      query
+    )
+  }
   const visible = source
-    .filter((p) => {
-      if (!drafts && p.stage === 'Archived' && filter !== 'Archived') return false
-      if (filter === 'Needs reply' && !needsReply(p)) return false
-      if (filter === 'Waiting' && (p.stage !== 'Email sent' || lastIncoming(p))) return false
-      if (filter === 'Follow up' && !p.followUp) return false
-      if (filter === 'Archived' && p.stage !== 'Archived') return false
-      if (filter.startsWith('tag:') && !p.tags.includes(filter.slice(4))) return false
-      return matchText(
-        [
-          p.name,
-          p.org,
-          p.email,
-          p.department || '',
-          p.phone || '',
-          p.otherEmail || '',
-          p.role,
-          p.region,
-          ...p.tags,
-          ...(drafts
-            ? [p.draft!.subject, p.draft!.body]
-            : p.messages.flatMap((m) =>
-                p.pendingDecision && m.incoming ? ['Decision made'] : [m.subject, m.body]
-              ))
-        ],
-        q
-      )
-    })
+    .filter((p) => matches(p, q, filter))
     .sort((a, b) =>
       drafts
         ? Number(!!route.selection?.includes(b.id)) - Number(!!route.selection?.includes(a.id))
@@ -384,16 +385,17 @@ export function Mail(): React.JSX.Element {
     if (!source.some((c) => !ids.includes(c.id)))
       go({ page: 'Sent', space: space.id, person: ids[0] })
   }
-  function selectFilter(name: string): void {
-    setFilter(name)
-    setFocus(undefined)
+  function applyFilters(query: string, category: string): void {
+    // As in Contacts, keep visible checks and never restore hidden recipients.
+    if (drafts) setSelected(checked.filter((c) => matches(c, query, category)).map((c) => c.id))
+    setQ(query)
+    setFilter(category)
+    if (filter !== category) setFocus(undefined)
   }
   function filterByTag(name: string): void {
     setDetail(false)
-    setQ('')
-    selectFilter('tag:' + name)
+    applyFilters('', 'tag:' + name)
     setFocus(p.id)
-    setSelected([])
   }
   function hitKey(e: React.KeyboardEvent<HTMLButtonElement>, i: number): void {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
@@ -450,8 +452,7 @@ export function Mail(): React.JSX.Element {
                       className="ox-menu-item"
                       aria-pressed={filter === label}
                       onClick={() => {
-                        selectFilter(label)
-                        setSelected([])
+                        applyFilters(q, label)
                         close()
                       }}
                     >
@@ -467,10 +468,7 @@ export function Mail(): React.JSX.Element {
         </div>
         <SearchInput
           value={q}
-          onChange={(v) => {
-            setQ(v)
-            setSelected([])
-          }}
+          onChange={(v) => applyFilters(v, filter)}
           onKeyDown={(e) => {
             if ((e.key === 'ArrowDown' || e.key === 'Enter') && visible.length) {
               e.preventDefault()
@@ -512,12 +510,7 @@ export function Mail(): React.JSX.Element {
               </button>
             )}
             {filter !== 'All' && (
-              <button
-                onClick={() => {
-                  selectFilter('All')
-                  setSelected([])
-                }}
-              >
+              <button onClick={() => applyFilters(q, 'All')}>
                 <span>{filter.replace(/^tag:/, '')}</span> <Glyph name="close" size={14} />
               </button>
             )}
@@ -650,14 +643,7 @@ export function Mail(): React.JSX.Element {
           }
         >
           {source.length ? (
-            <button
-              className="ox-link"
-              onClick={() => {
-                selectFilter('All')
-                setSelected([])
-                setQ('')
-              }}
-            >
+            <button className="ox-link" onClick={() => applyFilters('', 'All')}>
               Clear search and filters
             </button>
           ) : batchOnly ? (

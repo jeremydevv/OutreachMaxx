@@ -1,7 +1,7 @@
 import { build } from 'esbuild'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 
 async function harness(t, development = false) {
@@ -49,10 +49,12 @@ async function harness(t, development = false) {
     ]
   })
   const module = { exports: {} }
-  new Function('module', 'require', result.outputFiles[0].text)(
-    module,
-    createRequire(import.meta.url)
-  )
+  new Function('module', 'require', result.outputFiles[0].text)(module, (id) => {
+    const loaded = createRequire(import.meta.url)(id)
+    return id === 'jose'
+      ? { ...loaded, createRemoteJWKSet: () => async () => control.publicKey }
+      : loaded
+  })
   return { control, ...module.exports }
 }
 
@@ -329,3 +331,61 @@ for (const accepted of [true, false]) {
     }
   )
 }
+
+test('ChatGPT callback verifies a signed ID token with the desktop registration policy', async (t) => {
+  const { SignJWT } = await import('jose')
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  const original = globalThis.fetch
+  t.after(() => {
+    globalThis.fetch = original
+  })
+  for (const scenario of [
+    'valid',
+    'missing expiry',
+    'different signing algorithm',
+    'different nonce',
+    'different subject'
+  ]) {
+    const { ChatGPTAuth, control } = await harness(t)
+    control.publicKey = publicKey
+    const clientId = 'fixture-desktop'
+    control.credentials.active = { kind: 'chatgpt', clientId }
+    control.credentials.chatgpt = { [clientId]: { clientId, subject: 'fixture-user' } }
+    let saved = false
+    control.save = (mutate) => {
+      saved = true
+      return mutate(control.credentials)
+    }
+    const event = Promise.withResolvers()
+    const auth = new ChatGPTAuth({ isDestroyed: () => true }, event.resolve)
+    t.after(() => auth.cancel(false))
+    assert.deepEqual(await auth.start(), { ok: true })
+    const target = new URL(
+      new URLSearchParams(new URL(control.url).hash.slice(1)).get('authorization')
+    )
+    const alg = scenario === 'different signing algorithm' ? 'PS256' : 'RS256'
+    const token = new SignJWT({
+      nonce: scenario === 'different nonce' ? 'N'.repeat(43) : target.searchParams.get('nonce')
+    })
+      .setProtectedHeader({ alg })
+      .setIssuer('https://auth.openai.com')
+      .setAudience(clientId)
+      .setSubject(scenario === 'different subject' ? 'other-user' : 'fixture-user')
+      .setIssuedAt()
+    if (scenario !== 'missing expiry') token.setExpirationTime('5m')
+    const idToken = await token.sign(privateKey)
+    globalThis.fetch = async () =>
+      Response.json({
+        id_token: idToken,
+        access_token: 'fixture',
+        refresh_token: 'fixture',
+        scope: 'resource.invoke chatgpt.tokens.use.direct'
+      })
+    const callback = new URL(target.searchParams.get('redirect_uri'))
+    callback.searchParams.set('state', target.searchParams.get('state'))
+    callback.searchParams.set('code', 'fixture')
+    assert.equal((await original(callback)).status, 200)
+    assert.equal((await event.promise).type, scenario === 'valid' ? 'connected' : 'error', scenario)
+    assert.equal(saved, scenario === 'valid', scenario)
+  }
+})

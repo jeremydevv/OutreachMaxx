@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
-import { browserHandoff, respondToCallback } from './browser-handoff'
+import { browserHandoff, matchesOAuthValue, respondToCallback } from './browser-handoff'
 
 const failure = 'Couldn’t connect OpenRouter. Try again or use an API key.'
 const canceled = 'OpenRouter connection canceled.'
@@ -49,7 +49,7 @@ export async function authorizeRouter(
       const value = query.get('code')
       if (
         query.getAll('state').length !== 1 ||
-        query.get('state') !== state ||
+        !matchesOAuthValue(query.get('state'), state) ||
         query.getAll('code').length !== 1 ||
         !value ||
         value.length > 4096

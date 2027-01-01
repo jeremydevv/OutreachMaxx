@@ -5,7 +5,53 @@ import { renderToString } from 'react-dom/server'
 import { build } from 'esbuild'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { isAuth, origins, pageFile, pages } from '../shared/site.js'
+import { isAuth, origins, pageFile, pages, platforms } from '../shared/site.js'
+
+// Keep page metadata out of the shared browser and Worker routing table.
+const publicMetadata = {
+  '/': [
+    'OutreachMaxx — Desktop email outreach for students',
+    'Find professors, internships and job openings. Review each email before sending it from Gmail or Outlook, then track replies by project on your desktop.'
+  ],
+  '/download': [
+    'Downloads for Windows, macOS and Linux',
+    'Check which OutreachMaxx installers are available for Windows, macOS and Linux. Find file details, SHA-256 checksums and release history.'
+  ],
+  '/connections': [
+    'Set up Gmail, Outlook and drafting tools',
+    'Learn how to use OutreachMaxx locally, connect Gmail or Outlook and write emails on your own or with help from ChatGPT.'
+  ],
+  '/project': [
+    'Project source code, releases and support',
+    'Explore the OutreachMaxx source code on GitHub, find desktop releases and learn how to report a bug, suggest a change or contribute code.'
+  ],
+  '/privacy': [
+    pages['/privacy'][0],
+    'Learn how OutreachMaxx handles profile information, email permissions and data shared with connected services, and how to revoke access or delete data.'
+  ],
+  '/terms': [
+    pages['/terms'][0],
+    'Read the terms for using the OutreachMaxx desktop app and website, including eligibility, acceptable use, downloads and third-party services.'
+  ]
+}
+
+function homeStructuredData(environment, description) {
+  const url = origins[environment] + '/'
+  const site = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'OutreachMaxx',
+    url,
+    mainEntity: {
+      '@type': 'SoftwareApplication',
+      name: 'OutreachMaxx',
+      url,
+      description,
+      operatingSystem: [...new Set(Object.values(platforms).map(({ system }) => system))]
+    }
+  }
+  return '<script type="application/ld+json">' + JSON.stringify(site).replaceAll('<', '\\u003c') + '</script>'
+}
 
 await mkdir('.wrangler', { recursive: true })
 await build({
@@ -23,8 +69,9 @@ const template = await readFile('dist/index.html', 'utf8')
 const publicPaths = Object.keys(pages).filter((p) => !isAuth(p) && p !== '/404')
 for (const environment of Object.keys(origins)) {
   const dev = environment === 'development'
-  for (const [path, [name, description]] of Object.entries(pages)) {
+  for (const [path, defaults] of Object.entries(pages)) {
     const indexable = !dev && publicPaths.includes(path)
+    const [name, description] = publicMetadata[path] ?? defaults
     const title = (dev ? 'Development · ' : '') + name + (path === '/' ? '' : ' — OutreachMaxx')
     const html = renderToString(React.createElement(App, { path, environment, accountSite: origins[environment], operator }))
     const meta = [
@@ -34,7 +81,8 @@ for (const environment of Object.keys(origins)) {
       '<meta property="og:title" content="' + title + '"/>',
       '<meta property="og:description" content="' + description + '"/>',
       '<meta property="og:site_name" content="OutreachMaxx"/>',
-      '<meta property="og:image" content="' + origins[environment] + '/icon.png"/>'
+      '<meta property="og:image" content="' + origins[environment] + '/icon.png"/>',
+      ...(path === '/' ? [homeStructuredData(environment, description)] : [])
     ].join('\n    ')
     const attribution = ['/privacy', '/terms'].includes(path) ? ' data-operator="' + operator + '"' : ''
     const output = template

@@ -1,9 +1,13 @@
 import test from 'node:test'
+import { timingSafeEqual } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { auth, random, digest, identity } from '../worker/auth.js'
 import worker from '../worker/index.js'
+// Miniflare exercises the native Workers API. Node's Web Crypto lacks this extension.
+crypto.subtle.timingSafeEqual ??= timingSafeEqual
+
 function database() {
   const sqlite = new DatabaseSync(':memory:')
   sqlite.exec(readFileSync(new URL('../migrations/0001_accounts.sql', import.meta.url), 'utf8'))
@@ -77,11 +81,10 @@ test('device pairing requires browser session, CSRF, PKCE, secret, explicit appr
   const request = await (
     await auth(post('/api/auth/desktop/start', { challenge: await digest(verifier) }), env)
   ).json()
-  assert.equal(
-    (await auth(post('/api/auth/desktop/approve', { id: request.id, csrf: 'wrong' }, token), env))
-      .status,
-    403
-  )
+  for (const mismatch of ['wrong', random(), null]) {
+    const body = { id: request.id, csrf: mismatch }
+    assert.equal((await auth(post('/api/auth/desktop/approve', body, token), env)).status, 403)
+  }
   assert.equal(
     (
       await auth(

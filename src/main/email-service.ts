@@ -1,8 +1,8 @@
-import { browserHandoff, respondToCallback } from './browser-handoff'
+import { browserHandoff, matchesOAuthValue, respondToCallback } from './browser-handoff'
 import { safeStorage } from './secure-storage'
 import { app, shell } from 'electron'
 import { createServer, type Server } from 'node:http'
-import { randomBytes, createHash, randomUUID, timingSafeEqual } from 'node:crypto'
+import { randomBytes, createHash, randomUUID } from 'node:crypto'
 import { readFile, writeFile, mkdir, rename, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { readOAuthClient, type OAuthClient } from './oauth-config'
@@ -241,12 +241,7 @@ async function authorizeSession(provider: Provider, persist: boolean): Promise<S
       }
       const url = new URL(req.url, redirect)
       const received = url.searchParams.get('state') || ''
-      if (
-        url.searchParams.getAll('state').length !== 1 ||
-        !/^[A-Za-z0-9_-]{43}$/.test(received) ||
-        received.length !== state.length ||
-        !timingSafeEqual(Buffer.from(received), Buffer.from(state))
-      ) {
+      if (url.searchParams.getAll('state').length !== 1 || !matchesOAuthValue(received, state)) {
         respondToCallback(res, provider, 'invalid')
         return
       }

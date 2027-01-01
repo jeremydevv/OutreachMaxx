@@ -1,8 +1,18 @@
 import { app } from 'electron'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 import type { ServerResponse } from 'node:http'
 
 declare const __OUTREACH_DEVELOPMENT__: boolean
+// All desktop OAuth states and nonces are 32 random bytes encoded as base64url.
+export function matchesOAuthValue(received: unknown, expected: string): boolean {
+  return (
+    typeof received === 'string' &&
+    /^[A-Za-z0-9_-]{43}$/.test(received) &&
+    /^[A-Za-z0-9_-]{43}$/.test(expected) &&
+    timingSafeEqual(Buffer.from(received), Buffer.from(expected))
+  )
+}
+
 const providers = {
   gmail: 'Gmail',
   outlook: 'Outlook',

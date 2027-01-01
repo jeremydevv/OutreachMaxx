@@ -1,4 +1,4 @@
-import { browserHandoff, respondToCallback } from './browser-handoff'
+import { browserHandoff, matchesOAuthValue, respondToCallback } from './browser-handoff'
 import type { View } from './session'
 import { shell } from './platform'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
@@ -71,7 +71,7 @@ export class ChatGPTAuth {
         const url = new URL(request.url, 'http://127.0.0.1')
         if (
           url.searchParams.getAll('state').length !== 1 ||
-          url.searchParams.get('state') !== state ||
+          !matchesOAuthValue(url.searchParams.get('state'), state) ||
           url.searchParams.getAll('code').length > 1 ||
           url.searchParams.getAll('client_id').length > 1
         ) {
@@ -165,7 +165,8 @@ export class ChatGPTAuth {
     this.cancel(false)
     const generation = this.generation
     try {
-      if (url.searchParams.get('state') !== pending.state) throw new Error('State mismatch')
+      if (!matchesOAuthValue(url.searchParams.get('state'), pending.state))
+        throw new Error('State mismatch')
       if (url.searchParams.has('error')) {
         this.emit({
           type: 'error',
@@ -215,11 +216,17 @@ export class ChatGPTAuth {
       if (!granted.includes('chatgpt.tokens.use.direct') || !granted.includes('resource.invoke')) {
         throw new Error('Plan access not granted')
       }
-      const verified = await jwtVerify(t.id_token, jwks, { issuer, audience: clientId })
+      const verified = await jwtVerify(t.id_token, jwks, {
+        issuer,
+        audience: clientId,
+        algorithms: ['RS256'],
+        requiredClaims: ['exp', 'iat', 'sub', 'nonce']
+      })
       if (generation !== this.generation) return
       const claims = verified.payload
       if (
-        claims.nonce !== pending.nonce ||
+        !matchesOAuthValue(claims.nonce, pending.nonce) ||
+        typeof claims.sub !== 'string' ||
         !claims.sub ||
         (pending.priorSubject && claims.sub !== pending.priorSubject)
       )

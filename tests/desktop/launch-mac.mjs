@@ -88,12 +88,14 @@ try {
     child.once('exit', (code, signal) => resolve({ code, signal }))
   )
   const end = Date.now() + (process.arch === 'x64' ? 60000 : 15000)
-  let frame
+  let frame, observed, observerStatus
   while (Date.now() < end && child.exitCode === null) {
     if (existsSync(check)) {
       const res = spawnSync(observer, [String(child.pid), 'state'], { encoding: 'utf8' })
+      observerStatus = res.status
       if (res.status === 0) {
         const next = res.stdout.trim().split(' ').map(Number)
+        observed = next
         // AppKit can briefly return a smaller frame during its opening animation.
         // CoreGraphics rounds fractional point boundaries outwards on scaled displays.
         if ([1120, 1121].includes(next[0]) && [760, 761].includes(next[1])) {
@@ -103,6 +105,15 @@ try {
       }
     }
     await delay(80)
+  }
+  if (!frame) {
+    console.error('Isolated release launch diagnostics', {
+      accountReady: existsSync(check),
+      observed,
+      observerStatus,
+      exitCode: child.exitCode,
+      signal: child.signalCode
+    })
   }
   assert(frame, 'No 1120 × 760 window and isolated account-status round trip')
   assert.equal(readFileSync(check, 'utf8'), 'ok')

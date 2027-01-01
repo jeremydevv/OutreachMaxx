@@ -105,6 +105,25 @@ jobs:
           OUTREACH_PUBLIC_OUTLOOK_ID: ${{ vars.OUTREACH_PUBLIC_OUTLOOK_ID }}
         run: npm run package:desktop
       - run: cargo test --locked --release --manifest-path src-tauri/Cargo.toml
+      - name: Provide room for the 1120 × 760 release window on hosted Macs
+        if: runner.os == 'macOS' && runner.environment == 'github-hosted'
+        run: |
+          swift - <<'SWIFT'
+          import AppKit
+          import CoreGraphics
+          let display = CGMainDisplayID()
+          let visible = NSScreen.main!.visibleFrame
+          if visible.width < 1120 || visible.height < 760 {
+              let options = [kCGDisplayShowDuplicateLowResolutionModes as String: true] as CFDictionary
+              let modes = CGDisplayCopyAllDisplayModes(display, options) as? [CGDisplayMode] ?? []
+              let usable = modes.filter { $0.width >= 1280 && $0.height >= 900 }
+                  .sorted { $0.width * $0.height < $1.width * $1.height }
+              guard usable.contains(where: { CGDisplaySetDisplayMode(display, $0, nil) == .success }) else {
+                  fatalError("No suitable display mode on hosted Mac: \(modes.map { [$0.width, $0.height] })")
+              }
+              print("Hosted display bounds:", CGDisplayBounds(display))
+          }
+          SWIFT
       - run: npm run test:desktop:package
       - if: github.ref_type == 'tag' && github.event_name == 'push'
         run: node scripts/desktop/stage-release.mjs

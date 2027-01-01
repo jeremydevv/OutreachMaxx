@@ -36,6 +36,14 @@ const readCookie = (request, name) =>
     .find((s) => s.startsWith(name + '='))
     ?.slice(name.length + 1)
 const valid = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v)
+// State, nonce, CSRF and PKCE proofs use the same fixed-length base64url encoding.
+function matchesProof(received, expected, suffix = '') {
+  if (!valid(expected) || typeof received !== 'string' || received.length !== 43 + suffix.length)
+    return false
+  const left = encoder.encode(received)
+  const right = encoder.encode(expected + suffix)
+  return left.length === right.length && crypto.subtle.timingSafeEqual(left, right)
+}
 export async function identity(request, env, kind = 'browser') {
   const token =
     kind === 'browser'
@@ -69,7 +77,7 @@ export function authError(request, reason = 'unavailable') {
   const state = url.searchParams.get('state')
   const desktop = start
     ? url.searchParams.get('flow') === 'desktop'
-    : valid(state) && readCookie(request, '__Host-outreach-oauth') === state + '.desktop'
+    : matchesProof(readCookie(request, '__Host-outreach-oauth'), state, '.desktop')
   const path = desktop ? '/desktop/authorize' : '/account/sign-in'
   return new Response(null, {
     status: 303,
@@ -159,7 +167,7 @@ export async function auth(request, env) {
   if (path === '/account/callback' && request.method === 'GET') {
     const state = url.searchParams.get('state'),
       bound = readCookie(request, '__Host-outreach-oauth')
-    const desktop = valid(state) && bound === state + '.desktop'
+    const desktop = matchesProof(bound, state, '.desktop')
     const returnPath = desktop ? '/desktop/authorize' : '/account/sign-in'
     let stage = 'state'
     const fail = (reason = stage) => {
@@ -175,7 +183,7 @@ export async function auth(request, env) {
     }
     if (
       !valid(state) ||
-      (!desktop && state !== bound) ||
+      (!desktop && !matchesProof(bound, state)) ||
       url.searchParams.getAll('state').length !== 1
     )
       return fail()
@@ -227,7 +235,7 @@ export async function auth(request, env) {
       })
       stage = 'identity-claims'
       if (
-        p.nonce !== pending.nonce ||
+        !matchesProof(p.nonce, pending.nonce) ||
         p.email_verified !== true ||
         typeof p.sub !== 'string' ||
         !p.sub ||
@@ -337,7 +345,7 @@ export async function auth(request, env) {
     )
       .bind(body.id, await digest(body.secret), now())
       .first()
-    if (!row || row.challenge !== (await digest(body.verifier)))
+    if (!row || !matchesProof(await digest(body.verifier), row.challenge))
       return json({ error: 'This request expired. Start again from the app.' }, 410)
     if (row.status === 'denied') return json({ status: 'denied' })
     if (row.status !== 'approved') return json({ status: 'pending' })
@@ -371,7 +379,7 @@ export async function auth(request, env) {
       : json({ error: 'This request has ended.' }, 410)
   }
   const user = await identity(request, env)
-  if (!user || body.csrf !== user.csrf) return json({ error: 'Sign in again.' }, 403)
+  if (!user || !matchesProof(body.csrf, user.csrf)) return json({ error: 'Sign in again.' }, 403)
   if (path === '/api/auth/logout') {
     await env.AUTH_DB.prepare('DELETE FROM sessions WHERE hash=?').bind(user.hash).run()
     return json({ ok: true }, 200, { 'Set-Cookie': cookie('__Host-outreach-session', '', 0) })
